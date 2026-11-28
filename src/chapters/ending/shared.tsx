@@ -66,17 +66,16 @@ export function ModelMark({
   return <ProviderIcon src={logo.src} alt={logo.alt} size={size} glyphScale={heroGlyphScale(profile.key)} />;
 }
 
-/** Table 8 name under a hero donut. */
+/** Table 8 name under a hero donut. Large names fill the column and wrap. */
 export function ModelName({ profile, large = false }: { profile: Profile; large?: boolean }) {
+  if (!large) {
+    return <span className="text-sm font-semibold text-[#1B2433]">{paperName(profile)}</span>;
+  }
   return (
-    <span
-      className={
-        large
-          ? "max-w-full truncate px-2 text-center text-lg font-semibold text-[#1B2433] sm:text-xl"
-          : "text-sm font-semibold text-[#1B2433]"
-      }
-    >
-      {paperName(profile)}
+    <span className="@container block w-full px-2">
+      <span className="block text-balance text-center font-semibold leading-[1.08] tracking-tight text-[#1B2433] text-[clamp(3.5rem,16cqi,4.5rem)]">
+        {paperName(profile)}
+      </span>
     </span>
   );
 }

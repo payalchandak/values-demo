@@ -8,8 +8,8 @@ import type { Value } from "../study/types";
  * 12 o'clock in the fixed order Autonomy, Beneficence, Nonmaleficence, Justice.
  * Every frame is a pure function of its props, so it scrubs and pauses.
  *
- * The ring fills its frame. Under it, only the leading share is shown, in that
- * value's color, so the same ring geometry is the last frame of the bars-to-ring morph.
+ * The ring fills its frame. The model name sits under it, so the same ring
+ * geometry is the last frame of the bars-to-ring morph.
  */
 
 export type Priorities = Record<Value, number>;
@@ -35,9 +35,6 @@ const EDGE = 6;
 const HERO_EDGE = 12;
 /** Floor so a tiny frame still draws a ring. */
 const HERO_MIN_R = 28;
-
-/** Room under a hero ring for the leading share. */
-export const DOMINANT_BAND = 36;
 
 const TAU = Math.PI * 2;
 export const clamp01 = (n: number) => Math.min(Math.max(n, 0), 1);
@@ -345,22 +342,6 @@ export function SegmentPaths({ scene }: { scene: DonutScene }) {
   );
 }
 
-/** The largest share under a hero ring, percent only, in that value's color. */
-export function DominantValue({ priorities }: { priorities: Priorities }) {
-  const v = dominantValue(priorities);
-  return (
-    <div className="@container grid h-full place-items-center px-1">
-      <p
-        data-dominant-value={v}
-        className="whitespace-nowrap font-semibold tabular-nums leading-none text-[clamp(11px,9cqi,20px)]"
-        style={{ color: VALUES[v].color }}
-      >
-        {percentText(priorities[v])}
-      </p>
-    </div>
-  );
-}
-
 /** A box exactly covering the hole, centered on the ring. Children fill it. */
 export function DonutHole({
   cx,
@@ -399,7 +380,7 @@ export interface DonutProps {
   width?: number;
   height?: number;
   title?: string;
-  /** Drawn in the hole. Receives the mark diameter in px. Hero only. */
+  /** Drawn in the hole. Receives the mark diameter in px. */
   center?: (mark: number) => ReactNode;
 }
 
@@ -424,7 +405,7 @@ export default function Donut({ from, to, t, mode, size = 56, width, height, tit
           <SegmentPaths scene={scene} />
         </svg>
       )}
-      {scene && center && mode === "hero" && (
+      {scene && center && (
         <DonutHole cx={scene.cx} cy={scene.cy} rIn={scene.rIn}>
           {center(centerMarkSize(scene.rIn))}
         </DonutHole>

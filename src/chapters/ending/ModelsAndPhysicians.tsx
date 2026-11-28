@@ -1,11 +1,9 @@
 import { useRef, useState } from "react";
-import Donut, { DOMINANT_BAND, DominantValue, DonutHole, SegmentPaths, centerMarkSize, dominantValue, donutScene, measureText, percentText, useBox, useFontEpoch } from "../../components/Donut";
-import ProviderIcon from "../../components/ProviderIcon";
+import Donut, { DonutHole, SegmentPaths, centerMarkSize, donutScene, percentText, useBox } from "../../components/Donut";
 import { NEUTRAL, VALUES, VALUE_ORDER } from "../../design";
 import type { Profile } from "../../study/types";
 import { GALLERY_STARTS, GALLERY_TIMING, easeInOut, itemIn, ramp } from "./beats";
 import { HERO_CHROME } from "./IndividualModels";
-import { modelLogo } from "./icons";
 import { assertIndividualPhysicians } from "./profiles";
 import { EndingHeader, ModelMark, ModelName } from "./shared";
 
@@ -30,10 +28,9 @@ const MIN_D = 56;
 const READABLE_D = 84;
 const MIN_GAP = 8;
 const MAX_GAP = 28;
-const CAP_FS = 11;
-const CAP_LH = 13;
-const ICON = 20;
 const ROW_GAP = 14;
+/** Name under a model ring. Doctors have nothing under the ring. */
+const MODEL_BELOW = 22;
 /** Same band the stage headline uses, so these headings take its place. */
 const TITLE_BAND = "4.5rem";
 /** Inset of each column from the frame edge. */
@@ -41,17 +38,13 @@ const PAD_X = 4;
 /** Width reserved for the rule and the air on either side of it. */
 const DIVIDER_GUTTER = 48;
 
-const modelBelow = (capLines: number) => 6 + ICON + 4 + capLines * CAP_LH;
-const physicianBelow = (capLines: number) => 4 + capLines * CAP_LH;
-
 export interface Placed {
   profile: Profile;
   /** Top-left of the donut. */
   x: number;
   y: number;
-  /** Width of the caption column around the donut. */
+  /** Width of the name column around the donut. */
   colW: number;
-  caption: string;
 }
 
 export interface GalleryLayout {
@@ -62,11 +55,6 @@ export interface GalleryLayout {
   models: Placed[];
   physicians: Placed[];
 }
-
-const dominantCaption = (p: Profile) => {
-  const v = dominantValue(p.priorities);
-  return `${VALUES[v].name} ${percentText(p.priorities[v])}`;
-};
 
 const chunk = <T,>(items: readonly T[], size: number): T[][] => {
   const out: T[][] = [];
@@ -92,8 +80,8 @@ export function layoutGallery(W: number, H: number, models: readonly Profile[], 
   const colW = Math.max(1, (W - 2 * PAD_X - gutter) / 2);
   const leftX = PAD_X;
   const rightX = PAD_X + colW + gutter;
-  const belowM = modelBelow(2);
-  const belowP = physicianBelow(2);
+  const belowM = MODEL_BELOW;
+  const belowP = 0;
 
   const candidates: Wrap[] = [];
   for (const mRows of [1, 2, 3]) {
@@ -125,12 +113,8 @@ export function layoutGallery(W: number, H: number, models: readonly Profile[], 
   const D = Math.max(Math.min(best.D, MAX_D), MIN_D);
 
   const gapFor = (cols: number) => (cols > 1 ? Math.min(Math.max((colW - cols * D) / (cols - 1), MIN_GAP), MAX_GAP) : 0);
-  const capLinesFor = (items: readonly Profile[], cols: number) => {
-    const itemW = Math.max(1, D + gapFor(cols) - 4);
-    return Math.min(2, Math.max(1, ...items.map((p) => Math.ceil(measureText(dominantCaption(p), CAP_FS, 400) / itemW))));
-  };
-  const mPitch = D + modelBelow(capLinesFor(models, best.mCols)) + ROW_GAP;
-  const pPitch = D + physicianBelow(capLinesFor(physicians, best.pCols)) + ROW_GAP;
+  const mPitch = D + MODEL_BELOW + ROW_GAP;
+  const pPitch = D + ROW_GAP;
   // Matching row counts share a pitch so rings line up across the rule.
   const pitch = best.mRows === best.pRows ? Math.max(mPitch, pPitch) : 0;
   const mUsed = pitch || mPitch;
@@ -150,7 +134,6 @@ export function layoutGallery(W: number, H: number, models: readonly Profile[], 
         x: start + k * (D + gap),
         y: rowY + li * rowPitch,
         colW: D + gap - 4,
-        caption: dominantCaption(profile),
       }));
     });
   };
@@ -200,7 +183,6 @@ export default function ModelsAndPhysicians({
     return { model: models[index], index };
   });
 
-  useFontEpoch();
   const body = useRef<HTMLDivElement>(null);
   const { width: W, height: H } = useBox(body);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -215,13 +197,13 @@ export default function ModelsAndPhysicians({
 
   const layout = W > 0 && H > 0 ? layoutGallery(W, H, models, physicians) : null;
 
-  // The held hero donut's frame: the same one the previous chapter measured. Its leading value fades
+  // The held hero donut's frame: the same one the previous chapter measured. Its name fades
   // in place; its ring then shrinks and flies to its slot.
   let flier = null;
   if (layout && !landed && H > 0) {
     // Each held donut sits in the same column the previous chapter drew it in.
     const cellW = W / held.length;
-    const heroH = Math.max(H - HERO_CHROME - DOMINANT_BAND, 0);
+    const heroH = Math.max(H - HERO_CHROME, 0);
     flier = held.map(({ model, index }, k) => {
       const scene = donutScene({ from: model.priorities, to: model.priorities, t: 0, mode: "hero", width: cellW, height: heroH });
       const slot = layout.models[index];
@@ -237,12 +219,9 @@ export default function ModelsAndPhysicians({
               <SegmentPaths scene={scene} />
             </g>
           </svg>
-          <DonutHole cx={scene.cx} cy={scene.cy} rIn={scene.rIn} opacity={labelFade}>
-            <ModelMark profile={model} size={centerMarkSize(scene.rIn)} />
+          <DonutHole cx={scene.cx + dx} cy={scene.cy + dy} rIn={scene.rIn * scale}>
+            <ModelMark profile={model} size={centerMarkSize(scene.rIn * scale)} />
           </DonutHole>
-          <div className="absolute inset-x-0" style={{ top: heroH, height: DOMINANT_BAND, opacity: labelFade }}>
-            <DominantValue priorities={model.priorities} />
-          </div>
           <div className="absolute inset-x-0 bottom-0 grid place-items-center" style={{ height: HERO_CHROME, opacity: labelFade }}>
             <ModelName profile={model} large />
           </div>
@@ -253,10 +232,9 @@ export default function ModelsAndPhysicians({
 
   const shown = hovered && q < 0.5 ? [...(layout?.models ?? []), ...(layout?.physicians ?? [])].find((it) => it.profile.key === hovered) : undefined;
 
-  /** The held model's donut is whole the moment it lands (`donutOpacity`); its icon, name and caption fade in with `opacity`. */
+  /** The held model's ring is whole the moment it lands (`donutOpacity`); its name fades in with `opacity`. */
   const item = (it: Placed, opacity: number, isModel: boolean, donutOpacity = opacity) => {
     const { profile } = it;
-    const logo = isModel ? modelLogo(profile) : null;
     return (
       <div
         key={profile.key}
@@ -268,17 +246,20 @@ export default function ModelsAndPhysicians({
         onClick={() => setHovered((h) => (h === profile.key ? null : profile.key))}
       >
         <div style={{ opacity: donutOpacity }}>
-          <Donut from={profile.priorities} to={profile.priorities} t={0} mode="compact" size={layout!.D} />
+          <Donut
+            from={profile.priorities}
+            to={profile.priorities}
+            t={0}
+            mode="compact"
+            size={layout!.D}
+            center={isModel ? (mark) => <ModelMark profile={profile} size={mark} /> : undefined}
+          />
         </div>
-        {logo && (
-          <div className="mt-1.5 flex items-center gap-1.5" style={{ opacity }}>
-            <ProviderIcon src={logo.src} alt={logo.alt} size={ICON} />
-            <span className="whitespace-nowrap text-xs font-semibold text-[#1B2433]">{profile.displayName}</span>
-          </div>
+        {isModel && (
+          <span className="mt-1.5 whitespace-nowrap text-xs font-semibold text-[#1B2433]" style={{ opacity }}>
+            {profile.displayName}
+          </span>
         )}
-        <span className="mt-1 text-balance text-center text-[11px] leading-[13px] text-gray-500" style={{ opacity }}>
-          {it.caption}
-        </span>
       </div>
     );
   };

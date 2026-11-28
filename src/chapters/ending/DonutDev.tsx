@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import Donut, { DOMINANT_BAND, DominantValue, mixPriorities } from "../../components/Donut";
+import Donut from "../../components/Donut";
 import { ALL_MODELS, ALL_PHYSICIANS } from "./profiles";
 import type { Profile } from "../../study/types";
 
@@ -50,9 +50,6 @@ export default function DonutDev() {
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1">
           <Donut from={a.priorities} to={b.priorities} t={t} mode="hero" />
-        </div>
-        <div className="shrink-0" style={{ height: DOMINANT_BAND }}>
-          <DominantValue priorities={mixPriorities(a.priorities, b.priorities, t)} />
         </div>
       </div>
       <div className="flex shrink-0 flex-wrap items-end justify-center gap-3">

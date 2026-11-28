@@ -1,11 +1,11 @@
 import { useRef } from "react";
-import Donut, { DOMINANT_BAND, DominantValue, mixPriorities, useBox } from "../../components/Donut";
+import Donut, { useBox } from "../../components/Donut";
 import type { Profile } from "../../study/types";
 import { individualState, ramp } from "./beats";
 import { EndingHeader, ModelMark, ModelName } from "./shared";
 
-/** Height of the name under the donut. The morph into this chapter lays out identically. */
-export const HERO_CHROME = 44;
+/** Height of the name under the donut: two lines of the hero name. The morph lays out identically. */
+export const HERO_CHROME = 168;
 
 /** Cell `i` of `count` equal columns across a frame of this width (count may be fractional while a column slides in). */
 export const heldCell = (width: number, count: number, i: number) => ({ left: (i * width) / count, width: width / count });
@@ -47,7 +47,7 @@ export default function IndividualModels({
             const prev = models[Math.max(i - 1, 0)];
             const opacity = isNew ? ramp(state.t, 0, 0.25) : 1;
             const from = isNew ? prev.priorities : model.priorities;
-            const donutH = Math.max(H - HERO_CHROME - DOMINANT_BAND, 0);
+            const donutH = Math.max(H - HERO_CHROME, 0);
             return (
               <div
                 key={model.key}
@@ -64,9 +64,6 @@ export default function IndividualModels({
                   height={donutH}
                   center={(mark) => <ModelMark profile={model} size={mark} slot={model.key === sharedIconFor} />}
                 />
-                <div className="shrink-0" style={{ height: DOMINANT_BAND }}>
-                  <DominantValue priorities={mixPriorities(from, model.priorities, isNew ? state.t : 0)} />
-                </div>
                 <div className="grid shrink-0 place-items-center" style={{ height: HERO_CHROME }}>
                   <ModelName profile={model} large />
                 </div>

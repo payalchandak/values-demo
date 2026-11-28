@@ -3,8 +3,6 @@ import {
   DONUT_MUTED,
   FONT_STACK,
   SegmentPaths,
-  DOMINANT_BAND,
-  DominantValue,
   DonutHole,
   bendExtent,
   bendStrip,
@@ -247,9 +245,6 @@ export default function Morph({
       </div>
       {chrome && (
         <>
-          <div className="shrink-0" style={{ height: DOMINANT_BAND, opacity: labelP }}>
-            <DominantValue priorities={p} />
-          </div>
           <div className="grid shrink-0 place-items-center" style={{ height: HERO_CHROME, opacity: labelP }}>
             <ModelName profile={profile} large />
           </div>
