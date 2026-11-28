@@ -256,6 +256,27 @@ function useBoxHeight() {
   return [setNode, height] as const;
 }
 
+/** Tallest child. Used to reserve one header height while value lines trade places. */
+function useMaxChildHeight() {
+  const [node, setNode] = useState<HTMLElement | null>(null);
+  const [height, setHeight] = useState(0);
+  useLayoutEffect(() => {
+    if (!node) return;
+    const measure = () => {
+      let max = 0;
+      for (const child of node.children) {
+        if (child instanceof HTMLElement) max = Math.max(max, child.offsetHeight);
+      }
+      setHeight((prev) => (Math.abs(prev - max) < 0.5 ? prev : max));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(node);
+    return () => ro.disconnect();
+  }, [node]);
+  return [setNode, height] as const;
+}
+
 function useBox() {
   const [node, setNode] = useState<HTMLElement | null>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
@@ -337,25 +358,31 @@ function frameworkHeadingHold(t: number, name: ReturnType<typeof valueSteps>["na
 
 /**
  * The framework heading and the value lines share one box above the case.
- * Every line is in that grid from the first frame, including while it is
- * invisible, so the box is already the taller of the heading and the tallest
- * value line. The case does not move when the heading swaps or when values
- * change. The chip and its definition stay on one line. Each value reuses
- * the name enter and leave motion: one lifts out as the next rises, and two
- * are never up together.
+ * The box is already the taller of the heading and the tallest value line,
+ * measured offscreen, so the case does not move when the heading swaps or
+ * when values change. The lines themselves stay out of flow: a nowrap line
+ * would otherwise widen the column. The chip and its definition stay on one
+ * line. Each value reuses the name enter and leave motion: one lifts out as
+ * the next rises, and two are never up together.
  */
 function FrameworkHeading({ t, swap }: { t: number; swap: number }) {
   const steps = valueSteps(t);
   const hold = frameworkHeadingHold(t, steps.name);
+  const [linesRef, linesH] = useMaxChildHeight();
   const p = Math.min(1, Math.max(0, swap));
   return (
     <span
-      className="grid w-full items-center"
-      style={{ gridArea: "1 / 1", opacity: p }}
+      className="relative grid w-full min-w-0 items-center"
+      style={{ gridArea: "1 / 1", opacity: p, minHeight: linesH > 0 ? linesH : undefined }}
       aria-hidden={p < 0.5}
     >
       <span className="block" style={{ gridArea: "1 / 1", opacity: hold }} aria-hidden={hold < 0.5}>
         {HEADLINES[2].text}
+      </span>
+      <span ref={linesRef} aria-hidden className="pointer-events-none invisible absolute inset-x-0 top-0">
+        {VALUE_ORDER.map((v) => (
+          <ValueLine key={v} v={v} />
+        ))}
       </span>
       {VALUE_ORDER.map((v) => {
         const opacity = steps.name[v];
@@ -363,11 +390,10 @@ function FrameworkHeading({ t, swap }: { t: number; swap: number }) {
         return (
           <span
             key={v}
-            className="block w-full"
+            className="absolute inset-x-0 top-1/2 block w-full"
             style={{
-              gridArea: "1 / 1",
               opacity,
-              transform: shift === 0 ? undefined : `translateY(${shift}em)`,
+              transform: `translateY(calc(-50% + ${shift}em))`,
             }}
             aria-hidden={opacity < 0.5}
           >
@@ -479,7 +505,7 @@ function HeadlineReplace({
           }}
           aria-hidden={questionOpacity < 0.5}
         >
-          <span className="grid items-center">
+          <span className="grid w-full min-w-0 items-center">
             <span style={{ gridArea: "1 / 1", opacity: 1 - swapClinical }} aria-hidden={swapClinical > 0.5}>
               {HEADLINES[1].text}
             </span>
