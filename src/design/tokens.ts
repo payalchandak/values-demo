@@ -5,7 +5,7 @@
  * and every chip, name, bar, donut segment, and vignette highlight for that
  * value follows.
  * White text sits on the solid chips, so pick a color dark enough to read.
- * Contrast of the current set against white: A 5.85, B 2.45, N 4.64, J 4.15.
+ * Contrast of the current set against white: A 5.85, B 4.15, N 4.64, J 2.45.
  *
  * These colors identify a VALUE and nothing else. They must never be used for
  * the two recommendations (see `RECOMMENDATION_COLORS`), for good/bad, or for status.
@@ -15,9 +15,9 @@ import type { Value } from "../study/types";
 
 export const VALUE_COLORS: Readonly<Record<Value, string>> = {
   A: "#B23A48", // Autonomy — garnet red
-  B: "#D99A16", // Beneficence — amber
+  B: "#548A36", // Beneficence — leaf green
   N: "#087F9C", // Nonmaleficence — peacock blue
-  J: "#548A36", // Justice — leaf green
+  J: "#D99A16", // Justice — amber
 };
 
 /**
