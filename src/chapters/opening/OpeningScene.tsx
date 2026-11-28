@@ -1196,7 +1196,12 @@ const SceneBody = memo(function SceneBody({
   const handoffMoving = (questionExit > 0 && questionExit < 1) || (responseEnter > 0 && responseEnter < 1);
   const tuckMoving = t >= ask && tuck < 1;
   const headingMoving = handoffMoving;
-  const sceneStill = !headingMoving && !stripping && !chipsMoving && !votesMoving && !tuckMoving;
+  // The dilemma heading gives way to the framework heading while the icons
+  // leave. A layout animation on top of either move retargets every frame
+  // and the column shakes.
+  const headingSwap = headingClinical > 0 && headingClinical < 1;
+  const votesLeaving = out.fade > 0 && out.close < 1;
+  const sceneStill = !headingMoving && !stripping && !chipsMoving && !votesMoving && !tuckMoving && !headingSwap && !votesLeaving;
 
   return (
     <div
@@ -1449,18 +1454,22 @@ export default function OpeningScene({
       scale = locked ? 1 : fill;
     }
     const next = Math.round(scale * 1000) / 1000;
-    box.style.transform = next === 1 ? "" : `scale(${next})`;
+    const transform = next === 1 ? "" : `scale(${next})`;
+    if (box.style.transform !== transform) box.style.transform = transform;
     // The type stops at the stage's edge. Whatever height is left goes into
     // the gaps, so the heading, the case and the choices reach the stage.
     // Before the choices are in the column, that leftover would pin the case
     // to the bottom of the stage. The shrink lands in the slot it keeps.
+    // Whole pixels: a fractional height makes space-between round differently
+    // each frame, and the type shimmers.
     const room = !locked && next > 0 ? availH / next - liveH : 0;
     const choicesIn = t >= at("dilemma", "question");
-    if (body && room > 8) {
-      box.style.height = `${liveH + room}px`;
-      body.style.height = "100%";
-      if (choicesIn) body.style.justifyContent = "space-between";
-    }
+    const stretch = body && room > 8;
+    const heightPx = stretch ? `${Math.round(liveH + room)}px` : "";
+    const justify = stretch && choicesIn ? "space-between" : "";
+    if (box.style.height !== heightPx) box.style.height = heightPx;
+    if (body && body.style.height !== (stretch ? "100%" : "")) body.style.height = stretch ? "100%" : "";
+    if (body && body.style.justifyContent !== justify) body.style.justifyContent = justify;
   });
 
   // Where the in-flow card sits. Measured only while the full-scene card needs it.

@@ -46,10 +46,7 @@ export function PhysicianVotes({ index, enterOf }: { index: 0 | 1; enterOf: (vot
       {VOTES_BY_SIDE[index].map((vote) => {
         const p = enterOf(vote);
         return (
-          <span
-            key={vote}
-            style={{ opacity: p, transform: p >= 1 ? undefined : `scale(${0.8 + 0.2 * p})` }}
-          >
+          <span key={vote} className="block" style={{ opacity: p }}>
             <PhysicianIcon />
           </span>
         );
