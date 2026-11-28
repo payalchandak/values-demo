@@ -17,6 +17,7 @@ export interface ValueMeta {
   color: string;
 }
 
+/** Names and definitions. `color` copies `VALUE_COLORS` — edit the hex codes there. */
 export const VALUES: Readonly<Record<Value, ValueMeta>> = {
   A: {
     letter: "A",

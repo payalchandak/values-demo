@@ -1,11 +1,16 @@
 import type { CSSProperties, ReactNode } from "react";
-import { NEUTRAL } from "../../design";
-import { CHARCOAL_TINT } from "./charcoal";
+import { NEUTRAL, valueTint } from "../../design";
+import type { Value } from "../../study/types";
 import { valueSteps, type ValueSteps } from "./valueSteps";
 import { VIGNETTE_SEGMENTS, type VignetteSegment } from "./valueTriggers";
 
 /** Strength of the fade when everything but the active sentence recedes (0 = none). */
 const DIM_OF_REST = 0.72;
+/**
+ * Settled highlight as a percent of that value's color (`VALUE_COLORS`).
+ * Light enough to read the sentence through; the hue follows the hex code.
+ */
+const HIGHLIGHT_STRENGTH = 18;
 /** Focused layout: how much larger the active sentence is than a resting one. */
 const FOCUS_GROW = 0.25;
 
@@ -13,17 +18,19 @@ const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
 /**
  * A trigger sentence stays in the flow at all times. On its value's turn the
- * rest of the vignette dims, and a charcoal tint travels across the sentence
+ * rest of the vignette dims, and that value's color travels across the sentence
  * word by word. The tint is never an underline, and it never covers the
  * sentence in one step.
  */
 function TriggerText({
   text,
+  value,
   presence,
   sweep,
   dim,
 }: {
   text: string;
+  value: Value;
   presence: number;
   sweep: number;
   dim: number;
@@ -31,7 +38,7 @@ function TriggerText({
   const words = text.match(/\S+\s*/g) ?? [text];
   const n = words.length;
   const dimmed = 1 - DIM_OF_REST * dim;
-  const tint = `color-mix(in srgb, ${CHARCOAL_TINT} ${presence * 100}%, transparent)`;
+  const tint = valueTint(value, HIGHLIGHT_STRENGTH * presence);
   return (
     <span
       style={{
@@ -75,13 +82,15 @@ function localSweep(seg: VignetteSegment, sweep: number): number {
 function Segment({ seg, s }: { seg: VignetteSegment; s: ValueSteps }) {
   if (seg.value === null) return <span style={{ opacity: 1 - DIM_OF_REST * s.dim }}>{seg.text}</span>;
   const v = seg.value;
-  return <TriggerText text={seg.text} presence={s.highlight[v]} sweep={localSweep(seg, s.sweep[v])} dim={s.dim} />;
+  return (
+    <TriggerText text={seg.text} value={v} presence={s.highlight[v]} sweep={localSweep(seg, s.sweep[v])} dim={s.dim} />
+  );
 }
 
 /**
  * The full case vignette, verbatim. It arrives plain with the framework
- * chapter, then one trigger sentence at a time takes a charcoal tint that
- * travels across the words (never an underline, never the whole sentence at
+ * chapter, then one trigger sentence at a time takes a tint of that value's color
+ * that travels across the words (never an underline, never the whole sentence at
  * once) while the rest recedes. Each tint stays, so the next sentence is
  * added beside the ones already marked.
  *
@@ -142,7 +151,7 @@ function FocusedText({ s }: { s: ValueSteps }) {
         style={{ fontSize: `${1 + FOCUS_GROW * h}em` }}
       >
         {gapBefore && mark}
-        <TriggerText text={seg.text} presence={h} sweep={localSweep(seg, s.sweep[v])} dim={s.dim} />
+        <TriggerText text={seg.text} value={v} presence={h} sweep={localSweep(seg, s.sweep[v])} dim={s.dim} />
         {gapAfter && (
           <span aria-hidden="true" style={{ color: NEUTRAL.inkFaint, opacity: 1 - DIM_OF_REST * s.dim }}>
             {" ..."}

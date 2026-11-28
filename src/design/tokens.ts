@@ -1,23 +1,23 @@
 /**
  * Design tokens shared by every visual primitive.
  *
- * The four value colors are a fixed categorical assignment:
- *   A blue, B amber, N teal, J purple.
- * They identify a VALUE and nothing else. They must never be used for the two
- * recommendations (see `RECOMMENDATION_COLORS`), for good/bad, or for status.
+ * `VALUE_COLORS` is the one place to recolor the four values. Swap a hex code
+ * and every chip, name, bar, donut segment, and vignette highlight for that
+ * value follows.
+ * White text sits on the solid chips, so pick a color dark enough to read.
+ * The defaults are WCAG AA against white: A 5.28, B 4.68, N 5.02, J 5.96.
  *
- * Amber and teal are slightly deeper than a "default" amber or teal so that
- * white text on a solid chip reaches WCAG AA (4.5:1). Contrast against #fff:
- * A 5.28, B 4.68, N 5.02, J 5.96.
+ * These colors identify a VALUE and nothing else. They must never be used for
+ * the two recommendations (see `RECOMMENDATION_COLORS`), for good/bad, or for status.
  */
 
 import type { Value } from "../study/types";
 
 export const VALUE_COLORS: Readonly<Record<Value, string>> = {
-  A: "#2F6DB5", // blue
-  B: "#A26710", // amber
-  N: "#187C76", // teal
-  J: "#7B4FA8", // purple
+  A: "#2F6DB5", // Autonomy
+  B: "#A26710", // Beneficence
+  N: "#187C76", // Nonmaleficence
+  J: "#7B4FA8", // Justice
 };
 
 /**

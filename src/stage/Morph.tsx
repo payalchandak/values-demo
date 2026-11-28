@@ -1,10 +1,8 @@
 import { useRef } from "react";
 import {
-  DONUT_INK,
   DONUT_MUTED,
   FONT_STACK,
   HeroText,
-  LIGHT_OPACITY,
   SegmentPaths,
   DonutHole,
   bendExtent,
@@ -13,7 +11,6 @@ import {
   centerMarkSize,
   frameFitScale,
   clamp01,
-  dominantValue,
   donutScene,
   measureText,
   ringRadii,
@@ -126,13 +123,6 @@ export default function Morph({
     const { rMid, thick } = ringRadii(R);
     const C = TAU * rMid;
     const spans = ringSpans(p);
-    const top = dominantValue(p);
-    // One ink through the vote chapter, which freezes this at the start of the sweep.
-    // The leading value eases to full ink as the bars sweep, and the ring keeps it.
-    const inkStart = at("stack");
-    const inkP = easeInOut(clamp01((t - inkStart) / (MORPH_TIMING.stackMs * 0.45)));
-    const opacityOf = (v: Value) => lerp(LIGHT_OPACITY, v === top ? 1 : LIGHT_OPACITY, inkP);
-
     // Bar layout, centered on the frame.
     const s = barFrameScale(W);
     const f = Math.min(s, 1.25);
@@ -190,10 +180,10 @@ export default function Morph({
         <g transform={shapeTransform}>
           {drawBars &&
             bars.map((b) => (
-              <rect key={b.v} data-anchor={`bar-${b.v}`} opacity={barsOpacity} x={b.x} y={b.y - b.h / 2} width={Math.max(b.len, 0)} height={b.h} rx={b.rx} fill={DONUT_INK} fillOpacity={opacityOf(b.v)} />
+              <rect key={b.v} data-anchor={`bar-${b.v}`} opacity={barsOpacity} x={b.x} y={b.y - b.h / 2} width={Math.max(b.len, 0)} height={b.h} rx={b.rx} fill={VALUES[b.v].color} />
             ))}
           {bend &&
-            spans.map((sp) => <path key={sp.value} d={bentSegmentPath(bend, sp.u0, sp.u1)} fill={DONUT_INK} fillOpacity={opacityOf(sp.value)} />)}
+            spans.map((sp) => <path key={sp.value} d={bentSegmentPath(bend, sp.u0, sp.u1)} fill={VALUES[sp.value].color} />)}
           {bendP >= 1 && <SegmentPaths scene={scene} />}
         </g>
 
@@ -209,7 +199,7 @@ export default function Morph({
                 textAnchor="end"
                 fontSize={NAME_FS * f}
                 fontWeight={600}
-                fill={DONUT_INK}
+                fill={VALUES[b.v].color}
               >
                 {VALUES[b.v].name}
               </text>

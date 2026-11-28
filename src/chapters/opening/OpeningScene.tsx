@@ -12,6 +12,7 @@ import {
   TagGlyph,
   VALUES,
   VALUE_ORDER,
+  valueTint,
 } from "../../design";
 import type { Tag, Value } from "../../study/types";
 import { openingCase } from "./openingCase";
@@ -320,12 +321,12 @@ const HEADING_CLASS =
 /** Framework heading size, relative to the question heading it sits inside. */
 const FRAMEWORK_FONT = `${parseFloat(HEADLINES[2].size) / parseFloat(HEADLINES[1].size)}em`;
 
-/** The value's full name, in a charcoal chip. Never a letter. */
+/** The value's full name, on a chip in that value's color. Never a letter. */
 function NameChip({ v }: { v: Value }) {
   return (
     <span
       className="inline-flex shrink-0 items-center rounded-full px-[0.75em] py-[0.15em] font-semibold leading-none text-white"
-      style={{ backgroundColor: CHARCOAL }}
+      style={{ backgroundColor: VALUES[v].color }}
     >
       {VALUES[v].name}
     </span>
@@ -688,6 +689,7 @@ function ChipRow({
           className="block"
           style={{
             opacity: nameIn * presence,
+            color: VALUES[value].color,
             transform: rise === 0 ? undefined : `translateY(${rise}em)`,
           }}
         >
@@ -711,7 +713,7 @@ function ChipRow({
                 : `translateY(${settled ? -hot * 0.08 : (1 - pillIn) * 0.4}em) scale(${(settled ? 1 : 0.96 + 0.04 * pillIn) * (settled ? pop : 1)})`,
             transformOrigin: hot > 0 ? "center" : "left center",
             borderRadius: 999,
-            boxShadow: hot > 0 ? `0 0 0 ${3 * hot}px rgba(43, 47, 54, ${0.55 * hot})` : undefined,
+            boxShadow: hot > 0 ? `0 0 0 ${3 * hot}px ${valueTint(value, 55)}` : undefined,
           }}
         >
           <RelationPill tag={tag} />
