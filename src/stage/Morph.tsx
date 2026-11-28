@@ -80,6 +80,7 @@ export default function Morph({
   bars: barsOpacity = 1,
   shares,
   rowYs,
+  chrome = true,
 }: {
   profile: Profile;
   elapsedMs: number;
@@ -98,6 +99,12 @@ export default function Morph({
    * them back onto the resting rows so the last frame still matches the ring.
    */
   rowYs?: readonly number[];
+  /**
+   * Keep the label bands under the bars, so they sit in the ring's frame.
+   * The vote chapter turns this off while the rows run the height of the case:
+   * the bands are still empty then, and they would clip the last value.
+   */
+  chrome?: boolean;
 }) {
   useFontEpoch();
   const t = Math.max(0, elapsedMs);
@@ -237,12 +244,16 @@ export default function Morph({
         {svg}
         {hole}
       </div>
-      <div className="shrink-0" style={{ height: DOMINANT_BAND, opacity: labelP }}>
-        <DominantValue priorities={p} />
-      </div>
-      <div className="grid shrink-0 place-items-center" style={{ height: HERO_CHROME, opacity: labelP }}>
-        <ModelName profile={profile} large />
-      </div>
+      {chrome && (
+        <>
+          <div className="shrink-0" style={{ height: DOMINANT_BAND, opacity: labelP }}>
+            <DominantValue priorities={p} />
+          </div>
+          <div className="grid shrink-0 place-items-center" style={{ height: HERO_CHROME, opacity: labelP }}>
+            <ModelName profile={profile} large />
+          </div>
+        </>
+      )}
     </div>
   );
 }

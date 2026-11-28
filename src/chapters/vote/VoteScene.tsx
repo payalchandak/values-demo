@@ -480,6 +480,8 @@ export default function VoteScene({ elapsedMs, profile }: { elapsedMs: number; p
             numbers={0}
             shares={shares}
             rowYs={rows?.frame}
+            // Spread rows use the whole column. The label bands are empty here, and they clip Justice.
+            chrome={!rows}
           />
         </div>
         <div
