@@ -11,8 +11,9 @@ import type { Beat } from "../types";
  *
  *   bars    the four priority bars, only through the handoff cross-fade
  *   stack   the bars sweep into a strip as long as the ring's circumference
- *   bend    the strip bends into the ring, first segment starting at 12 o'clock
- *   labels  the model name fades in under the ring; the provider icon lands in the hole
+ *   bend    the strip bends into the ring, first segment starting at 12 o'clock.
+ *           The model name fades in under the ring across this same beat.
+ *   labels  the provider icon lands in the hole
  *   end     the hero donut, where the first model's hold begins
  */
 export const MORPH_TIMING = {

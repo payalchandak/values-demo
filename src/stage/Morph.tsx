@@ -64,8 +64,8 @@ const at = (name: string) => beatStart(morphBeats, name);
 /**
  * The vote chapter's four priority bars slide into one row and stack end
  * to end into a strip as long as the ring's circumference, the strip bends into
- * the ring, and the leading value fades in under it while the model mark lands
- * in the hole. The last frame is the hero donut, drawn by the same functions
+ * the ring. The model name fades in with that ring, and the model mark lands
+ * in the hole once the ring has settled. The last frame is the hero donut, drawn by the same functions
  * the hero uses, in the same frame.
  *
  * The vote chapter also draws this at MORPH_HANDOFF_MS with `shares` to grow
@@ -120,7 +120,8 @@ export default function Morph({
   const xP = easeInOut(clamp01(stackP / 0.6));
   const yP = easeInOut(clamp01((stackP - 0.6) / 0.4));
   const bendP = easeInOut(clamp01((t - at("bend")) / MORPH_TIMING.bendMs));
-  const labelP = easeInOut(clamp01((t - at("labels")) / MORPH_TIMING.labelsMs));
+  // The name arrives with the ring, not after it has already settled.
+  const labelP = bendP;
   const textOpacity = 1 - clamp01(xP * 2.5);
   const nameOpacity = textOpacity * names;
   const numberOpacity = textOpacity * numbers;

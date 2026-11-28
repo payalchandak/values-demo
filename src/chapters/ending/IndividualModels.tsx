@@ -5,13 +5,21 @@ import { individualState, ramp } from "./beats";
 import { EndingHeader, ModelMark, ModelName, nameFontSize } from "./shared";
 import { paperName } from "./profiles";
 
+/** One line under the ring, so the model name is there the moment the donut is. */
+const NAME_BAND_MIN = 56;
+
 /**
- * The ring takes the largest square that fits the cell. The name gets whatever
- * height is left under that square, and no more. The morph uses the same split.
+ * The ring takes the largest square that fits above a name line. That line is
+ * always reserved, even when the square would otherwise fill the frame, and any
+ * further height under a narrower ring goes to the name too. The morph uses
+ * the same split.
  */
 export function heroSplit(width: number, height: number): { donutH: number; nameH: number } {
-  const donutH = Math.min(Math.max(width, 0), Math.max(height, 0));
-  return { donutH, nameH: Math.max(0, height - donutH) };
+  const w = Math.max(width, 0);
+  const h = Math.max(height, 0);
+  const band = Math.min(NAME_BAND_MIN, h * 0.22);
+  const donutH = Math.min(w, Math.max(0, h - band));
+  return { donutH, nameH: Math.max(0, h - donutH) };
 }
 
 /** Cell `i` of `count` equal columns across a frame of this width (count may be fractional while a column slides in). */
