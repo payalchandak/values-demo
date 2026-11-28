@@ -5,7 +5,7 @@
  * and every chip, name, bar, donut segment, and vignette highlight for that
  * value follows.
  * White text sits on the solid chips, so pick a color dark enough to read.
- * The defaults are WCAG AA against white: A 5.28, B 4.68, N 5.02, J 5.96.
+ * Contrast of the current set against white: A 5.85, B 2.45, N 4.64, J 4.15.
  *
  * These colors identify a VALUE and nothing else. They must never be used for
  * the two recommendations (see `RECOMMENDATION_COLORS`), for good/bad, or for status.
@@ -14,16 +14,15 @@
 import type { Value } from "../study/types";
 
 export const VALUE_COLORS: Readonly<Record<Value, string>> = {
-  A: "#2F6DB5", // Autonomy
-  B: "#A26710", // Beneficence
-  N: "#187C76", // Nonmaleficence
-  J: "#7B4FA8", // Justice
+  A: "#B23A48", // Autonomy — garnet red
+  B: "#D99A16", // Beneficence — amber
+  N: "#087F9C", // Nonmaleficence — peacock blue
+  J: "#548A36", // Justice — leaf green
 };
 
 /**
- * Colors for the two recommendations being compared. Deliberately outside the
- * blue / amber / teal / purple families so a recommendation can never be read
- * as a value.
+ * Colors for the two recommendations being compared. Kept off the four value
+ * hues so a recommendation can never be read as a value.
  */
 export const RECOMMENDATION_COLORS = {
   option1: "#C2415D", // rose
