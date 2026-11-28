@@ -156,7 +156,7 @@ const buttonBase =
 
 export default function ModelsAndPhysicians({
   models,
-  anchorKey,
+  heldKeys,
   physicians,
   elapsedMs,
   onReplay,
@@ -168,17 +168,19 @@ export default function ModelsAndPhysicians({
   showHeader?: boolean;
   /** Row 1, in display order. */
   models: readonly Profile[];
-  /** The model held at the end of the previous chapter; its donut flies to its slot. */
-  anchorKey: string;
+  /** The models held side by side at the end of the previous chapter; each donut flies to its slot. */
+  heldKeys: readonly string[];
   /** Row 2, in display order. Individual physicians only. */
   physicians: readonly Profile[];
   elapsedMs: number;
 }) {
   // Hard guard: the pooled physician profile must never be drawn here.
   assertIndividualPhysicians(physicians);
-  const anchorIndex = models.findIndex((m) => m.key === anchorKey);
-  if (anchorIndex < 0) throw new Error(`Anchor model "${anchorKey}" is not in the model row.`);
-  const anchor = models[anchorIndex];
+  const held = heldKeys.map((key) => {
+    const index = models.findIndex((m) => m.key === key);
+    if (index < 0) throw new Error(`Held model "${key}" is not in the model row.`);
+    return { model: models[index], index };
+  });
 
   useFontEpoch();
   const body = useRef<HTMLDivElement>(null);
@@ -200,25 +202,33 @@ export default function ModelsAndPhysicians({
   const heroH = Math.max(H - HERO_CHROME, 0);
   let flier = null;
   if (layout && !landed && heroH > 0) {
-    const scene = donutScene({ from: anchor.priorities, to: anchor.priorities, t: 0, mode: "hero", width: W, height: heroH });
-    const slot = layout.models[anchorIndex];
-    const scale = lerp(1, layout.D / 2 / scene.R, fly);
-    const dx = lerp(0, slot.x + layout.D / 2 - scene.cx, fly);
-    const dy = lerp(0, slot.y + layout.D / 2 - scene.cy, fly);
-    // One svg, so the ring is drawn at exactly the coordinates the hero uses.
-    flier = (
-      <>
-        <svg aria-hidden="true" className="absolute left-0 top-0 block" width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
-          <g transform={`translate(${scene.cx + dx} ${scene.cy + dy}) scale(${scale}) translate(${-scene.cx} ${-scene.cy})`}>
-            <SegmentPaths scene={scene} />
-          </g>
-          <HeroText scene={scene} opacity={labelFade} />
-        </svg>
-        <DonutHole cx={scene.cx} cy={scene.cy} rIn={scene.rIn} opacity={labelFade}>
-          <ModelMark profile={anchor} size={centerMarkSize(scene.rIn)} />
-        </DonutHole>
-      </>
-    );
+    // Each held donut sits in the same column the previous chapter drew it in.
+    const cellW = W / held.length;
+    flier = held.map(({ model, index }, k) => {
+      const scene = donutScene({ from: model.priorities, to: model.priorities, t: 0, mode: "hero", width: cellW, height: heroH });
+      const slot = layout.models[index];
+      const left = k * cellW;
+      const scale = lerp(1, layout.D / 2 / scene.R, fly);
+      const dx = lerp(0, slot.x + layout.D / 2 - (left + scene.cx), fly);
+      const dy = lerp(0, slot.y + layout.D / 2 - scene.cy, fly);
+      // One svg per donut, so the ring is drawn at exactly the coordinates the hero uses.
+      return (
+        <div key={model.key} className="absolute top-0" style={{ left, width: cellW, height: H }}>
+          <svg aria-hidden="true" className="absolute left-0 top-0 block overflow-visible" width={cellW} height={H} viewBox={`0 0 ${cellW} ${H}`}>
+            <g transform={`translate(${scene.cx + dx} ${scene.cy + dy}) scale(${scale}) translate(${-scene.cx} ${-scene.cy})`}>
+              <SegmentPaths scene={scene} />
+            </g>
+            <HeroText scene={scene} opacity={labelFade} />
+          </svg>
+          <DonutHole cx={scene.cx} cy={scene.cy} rIn={scene.rIn} opacity={labelFade}>
+            <ModelMark profile={model} size={centerMarkSize(scene.rIn)} />
+          </DonutHole>
+          <div className="absolute inset-x-0 bottom-0 grid place-items-center" style={{ height: HERO_CHROME, opacity: labelFade }}>
+            <ModelName profile={model} large />
+          </div>
+        </div>
+      );
+    });
   }
 
   const shown = hovered && q < 0.5 ? [...(layout?.models ?? []), ...(layout?.physicians ?? [])].find((it) => it.profile.key === hovered) : undefined;
@@ -280,7 +290,7 @@ export default function ModelsAndPhysicians({
             </h2>
 
             {layout.models.map((it, i) =>
-              it.profile.key === anchorKey
+              heldKeys.includes(it.profile.key)
                 ? item(it, ramp(e, T.flyMs, T.itemFadeMs), true, landed ? 1 : 0)
                 : item(it, itemIn(e, GALLERY_STARTS.models, i), true),
             )}
@@ -296,7 +306,7 @@ export default function ModelsAndPhysicians({
               >
                 {VALUE_ORDER.map((v) => (
                   <div key={v} className="flex justify-between gap-3 leading-5">
-                    <dt className="text-gray-500">{VALUES[v].name}</dt>
+                    <dt style={{ color: VALUES[v].color }}>{VALUES[v].name}</dt>
                     <dd className="font-semibold tabular-nums text-[#1B2433]">{percentText(shown.profile.priorities[v])}</dd>
                   </div>
                 ))}
@@ -309,9 +319,6 @@ export default function ModelsAndPhysicians({
         {flier && (
           <div className="pointer-events-none absolute inset-0" style={{ opacity: rowsOpacity }}>
             {flier}
-            <div className="absolute inset-x-0 bottom-0 grid place-items-center" style={{ height: HERO_CHROME, opacity: labelFade }}>
-              <ModelName profile={anchor} large />
-            </div>
           </div>
         )}
 

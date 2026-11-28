@@ -3,7 +3,8 @@ import { NEUTRAL, VALUES, VALUE_ORDER } from "../design";
 import type { Value } from "../study/types";
 
 /*
- * A monochrome donut of the four value priorities. Segments run clockwise from
+ * A donut of the four value priorities. Each segment is that value's color
+ * from `VALUE_COLORS`. Segments run clockwise from
  * 12 o'clock in the fixed order Autonomy, Beneficence, Nonmaleficence, Justice.
  * Every frame is a pure function of its props, so it scrubs and pauses.
  *
@@ -42,6 +43,8 @@ const EDGE = 6;
 const RING_KEEPOUT = 6;
 /** Floor so a tiny frame still draws a ring. */
 const HERO_MIN_R = 28;
+/** Share of the largest fitting ring that is drawn, so the donut is big but keeps some air around it. */
+const HERO_FILL = 0.86;
 
 const TAU = Math.PI * 2;
 export const clamp01 = (n: number) => Math.min(Math.max(n, 0), 1);
@@ -277,7 +280,7 @@ export function heroFrame(width: number, height: number, measure: Measure = meas
   for (const v of VALUE_ORDER) nameW = Math.max(nameW, measure(VALUES[v].name, nameFs, 500));
   const labelW = Math.max(nameW, measure("100%", pctFs, 700));
   const labelH = nameFs * 1.25 + 2 + pctFs * 1.25;
-  const R = Math.min(width / 2 - EDGE - LABEL_GAP - labelW, height / 2 - EDGE - LABEL_GAP - labelH);
+  const R = Math.min(width / 2 - EDGE - LABEL_GAP - labelW, height / 2 - EDGE - LABEL_GAP - labelH) * HERO_FILL;
   return { cx: width / 2, cy: height / 2, R: Math.max(R, HERO_MIN_R) };
 }
 
@@ -477,7 +480,7 @@ export function SegmentPaths({ scene }: { scene: DonutScene }) {
   return (
     <>
       {scene.segments.map((s) => (
-        <path key={s.value} d={s.path} fill={DONUT_INK} fillOpacity={s.emphasis} />
+        <path key={s.value} d={s.path} fill={VALUES[s.value].color} />
       ))}
     </>
   );
@@ -490,7 +493,7 @@ export function HeroText({ scene, opacity = 1 }: { scene: DonutScene; opacity?: 
     <g style={{ opacity }} fontFamily={FONT_STACK}>
       {scene.labels.map((l) => (
         <g key={l.value} data-donut-label={l.value}>
-          <text x={l.x} y={l.nameY} textAnchor={l.anchor} fontSize={l.nameFs} fontWeight={500} fill={DONUT_MUTED}>
+          <text x={l.x} y={l.nameY} textAnchor={l.anchor} fontSize={l.nameFs} fontWeight={600} fill={VALUES[l.value].color}>
             {l.name}
           </text>
           <text x={l.x} y={l.pctY} textAnchor={l.anchor} fontSize={l.pctFs} fontWeight={l.bold ? 700 : 500} fill={l.bold ? DONUT_INK : DONUT_MUTED}>

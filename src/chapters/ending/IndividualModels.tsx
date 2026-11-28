@@ -1,15 +1,19 @@
-import Donut from "../../components/Donut";
+import { useRef } from "react";
+import Donut, { useBox } from "../../components/Donut";
 import type { Profile } from "../../study/types";
-import { individualLabelWeight, individualState } from "./beats";
+import { individualState, ramp } from "./beats";
 import { EndingHeader, ModelMark, ModelName } from "./shared";
 
 /** Height of the name under the donut. The morph into this chapter lays out identically. */
 export const HERO_CHROME = 44;
 
+/** Cell `i` of `count` equal columns across a frame of this width (count may be fractional while a column slides in). */
+export const heldCell = (width: number, count: number, i: number) => ({ left: (i * width) / count, width: width / count });
+
 /**
- * One persistent hero donut at a fixed center. It holds a model, then its arcs
- * sweep to the next model's values while the mark in the hole and the name
- * beneath cross-fade. The chart stays put: only its arcs, labels and mark change.
+ * The first model fills the frame. When the next model arrives the row makes room:
+ * earlier models stay where they are (just narrower), and the new donut slides in
+ * and sweeps from the previous model's values to its own. Nothing is removed.
  */
 export default function IndividualModels({
   models,
@@ -24,42 +28,46 @@ export default function IndividualModels({
   /** Key of the model whose icon the stage draws (leaves a slot instead). */
   sharedIconFor?: string;
 }) {
+  const body = useRef<HTMLDivElement>(null);
+  const { width: W, height: H } = useBox(body);
   const state = individualState(elapsedMs);
-  const from = models[state.from];
-  const to = models[state.to];
+  const arriving = state.to > state.from;
+  // Column count grows smoothly from n to n + 1 while a model arrives.
+  const count = state.from + 1 + (arriving ? state.t : 0);
+  const donutH = Math.max(H - HERO_CHROME, 0);
 
   return (
     <div className="flex h-full w-full flex-col">
       {showHeader && <EndingHeader label="Individual models" />}
-
-      <div className="relative min-h-0 flex-1">
-        <Donut
-          from={from.priorities}
-          to={to.priorities}
-          t={state.t}
-          mode="hero"
-          center={(mark) => (
-            <div className="grid h-full w-full">
-              {models.map((model) => (
-                <div
-                  key={model.key}
-                  className="col-start-1 row-start-1"
-                  style={{ opacity: individualLabelWeight(elapsedMs, model.key) }}
-                >
-                  <ModelMark profile={model} size={mark} slot={model.key === sharedIconFor} />
+      <div ref={body} className="relative min-h-0 flex-1 overflow-hidden">
+        {W > 0 && donutH > 0 &&
+          models.slice(0, state.to + 1).map((model, i) => {
+            const cell = heldCell(W, count, i);
+            const isNew = arriving && i === state.to;
+            const prev = models[Math.max(i - 1, 0)];
+            const opacity = isNew ? ramp(state.t, 0, 0.25) : 1;
+            return (
+              <div
+                key={model.key}
+                data-held-model={model.key}
+                className="absolute top-0"
+                style={{ left: cell.left, width: cell.width, height: H, opacity }}
+              >
+                <Donut
+                  from={isNew ? prev.priorities : model.priorities}
+                  to={model.priorities}
+                  t={isNew ? state.t : 0}
+                  mode="hero"
+                  width={cell.width}
+                  height={donutH}
+                  center={(mark) => <ModelMark profile={model} size={mark} slot={model.key === sharedIconFor} />}
+                />
+                <div className="absolute inset-x-0 bottom-0 grid place-items-center" style={{ height: HERO_CHROME }}>
+                  <ModelName profile={model} large />
                 </div>
-              ))}
-            </div>
-          )}
-        />
-      </div>
-
-      <div className="grid shrink-0 place-items-center" style={{ height: HERO_CHROME }}>
-        {models.map((model) => (
-          <div key={model.key} className="col-start-1 row-start-1" style={{ opacity: individualLabelWeight(elapsedMs, model.key) }}>
-            <ModelName profile={model} large />
-          </div>
-        ))}
+              </div>
+            );
+          })}
       </div>
     </div>
   );

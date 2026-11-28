@@ -10,7 +10,6 @@ import { casesBeats } from "../chapters/cases/beats";
 import IndividualModels from "../chapters/ending/IndividualModels";
 import ModelsAndPhysicians from "../chapters/ending/ModelsAndPhysicians";
 import { AUTOPLAY_MODELS, GALLERY_PHYSICIANS, INDIVIDUAL_MODELS } from "../chapters/ending/profiles";
-import { individualLabelWeight } from "../chapters/ending/beats";
 import { heroGlyphScale } from "../chapters/ending/icons";
 import { clamp01, easeInOut } from "../chapters/ending/shared";
 import { FADE_MS } from "../design/motion";
@@ -73,7 +72,8 @@ function iconPlan(segment: SegmentId, e: number): IconPlan {
       return {
         from: "icon-label",
         mix: 0,
-        opacity: individualLabelWeight(e - MORPH_LEAD_MS, INDIVIDUAL_MODELS[0].key),
+        // The first model stays on screen as the others join it.
+        opacity: 1,
         clipToScene: true,
       };
     }
@@ -232,7 +232,7 @@ export default function Stage({ segment, ctx }: { segment: SegmentId; ctx: Chapt
             {segment === "models-and-physicians" && (
               <ModelsAndPhysicians
                 models={AUTOPLAY_MODELS}
-                anchorKey={INDIVIDUAL_MODELS[INDIVIDUAL_MODELS.length - 1].key}
+                heldKeys={INDIVIDUAL_MODELS.map((m) => m.key)}
                 physicians={GALLERY_PHYSICIANS}
                 elapsedMs={e}
                 onReplay={ctx.restart}

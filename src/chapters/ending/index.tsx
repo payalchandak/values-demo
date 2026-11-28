@@ -28,7 +28,7 @@ export const endingChapters: Chapter[] = [
     render: (ctx) => (
       <ModelsAndPhysicians
         models={AUTOPLAY_MODELS}
-        anchorKey={INDIVIDUAL_MODELS[INDIVIDUAL_MODELS.length - 1].key}
+        heldKeys={INDIVIDUAL_MODELS.map((m) => m.key)}
         physicians={GALLERY_PHYSICIANS}
         elapsedMs={ctx.elapsedMs}
         onReplay={ctx.restart}
