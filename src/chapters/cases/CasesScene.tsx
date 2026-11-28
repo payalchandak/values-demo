@@ -171,12 +171,16 @@ function dotOpacity(
   index: number,
 ): number {
   if (isFast(i)) return 1;
-  // The opening already produced the first dot. The other nine start with the card and the zoom.
-  if (i === 0) {
-    if (side === FIRST_DOT_CHOICE && index === 0) return 1;
-    return smooth(ramp(t, 0, DOT_IN_MS));
-  }
   const order = side === 0 ? index : k + index;
+  // The opening already produced the first dot. The other nine come out in
+  // order, starting with the card and the zoom rather than after them.
+  if (i === 0) {
+    const firstOrder = FIRST_DOT_CHOICE === 0 ? 0 : k;
+    if (order === firstOrder) return 1;
+    const step = order > firstOrder ? order - 1 : order;
+    const start = step * DOT_STAGGER_MS;
+    return smooth(ramp(t, start, start + DOT_IN_MS));
+  }
   const start = startOf(i) + DOT_DELAY_MS + order * DOT_STAGGER_MS;
   return smooth(ramp(t, start, start + DOT_IN_MS));
 }

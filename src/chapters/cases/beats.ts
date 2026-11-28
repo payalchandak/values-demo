@@ -2,7 +2,7 @@ import type { Beat } from "../../types";
 
 /**
  * The opening ends on the first dot. From the first frame, the other nine
- * responses, the white card, and the zoom all start together.
+ * come out in order while the white card and the zoom start with them.
  */
 export const FRAME_MS = 0;
 /** The white card fades in and the group narrows. Gentle, so the middle does not snap. */
@@ -97,7 +97,7 @@ const end = settle + SETTLE_MS + END_HOLD_MS;
 
 /**
  *   frame   the opening's last frame, the first dot already in
- *   box     the white card draws, the other nine dots fade in, and the zoom starts
+ *   box     the white card draws, the other nine dots come out in order, and the zoom starts
  *   shrink  same moment as the card: it moves up as the four value names arrive below
  *   vote    the opening's case votes: the winning choice locks in, then each value it
  *           judged lights and flies to its bar
