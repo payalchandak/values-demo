@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { openingFrame } from "../../data/demoData";
 import ProviderIcon from "../../components/ProviderIcon";
 import type { Profile } from "../../study/types";
-import { modelLogo } from "./icons";
+import { heroGlyphScale, modelLogo } from "./icons";
 
 export const SPRING = { type: "spring", stiffness: 780, damping: 46, mass: 0.55 } as const;
 
@@ -62,7 +62,7 @@ export function ModelMark({
     );
   }
   const logo = modelLogo(profile);
-  return <ProviderIcon src={logo.src} alt={logo.alt} size={size} />;
+  return <ProviderIcon src={logo.src} alt={logo.alt} size={size} glyphScale={heroGlyphScale(profile.key)} />;
 }
 
 /** Display name under a hero donut (never a version label). */

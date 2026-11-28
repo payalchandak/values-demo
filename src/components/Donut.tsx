@@ -40,8 +40,7 @@ const LABEL_GAP = 10;
 const LABEL_PAD = 6;
 const EDGE = 6;
 const RING_KEEPOUT = 6;
-/** Largest hero ring (outer radius, px). */
-const HERO_MAX_R = 150;
+/** Floor so a tiny frame still draws a ring. */
 const HERO_MIN_R = 28;
 
 const TAU = Math.PI * 2;
@@ -186,22 +185,31 @@ export function bentSegmentPath(bend: Bend, u0: number, u1: number): string {
   return `M${outer.join("L")}L${inner.reverse().join("L")}Z`;
 }
 
-/** Largest distance of the bending strip from the ring center, over all bends, per unit of outer radius. */
-const BEND_EXTENT = (() => {
-  let ex = 0;
-  let ey = 0;
-  for (let i = 0; i <= 40; i++) {
-    const bend = bendStrip(i / 40, 1, 0, 0);
-    for (let j = 0; j <= 80; j++) {
-      const p = bend.at(j / 80);
-      for (const s of [-1, 1]) {
-        ex = Math.max(ex, Math.abs(p.x + s * p.nx * (bend.thick / 2)));
-        ey = Math.max(ey, Math.abs(p.y + s * p.ny * (bend.thick / 2)));
-      }
+/**
+ * How far the bending strip reaches from the ring center at bend `b`, as multiples
+ * of the outer radius. At b = 1 the strip is the ring, so both are 1.
+ */
+export function bendExtent(b: number): { x: number; y: number } {
+  const bend = bendStrip(clamp01(b), 1, 0, 0);
+  const half = bend.thick / 2;
+  let x = 0;
+  let y = 0;
+  const n = 96;
+  for (let j = 0; j <= n; j++) {
+    const p = bend.at(j / n);
+    for (const s of [-1, 1]) {
+      x = Math.max(x, Math.abs(p.x + s * p.nx * half));
+      y = Math.max(y, Math.abs(p.y + s * p.ny * half));
     }
   }
-  return { x: ex, y: ey };
-})();
+  return { x, y };
+}
+
+/** Scale that keeps a shape of the given half-extents inside the frame. Never enlarges. */
+export function frameFitScale(extentX: number, extentY: number, width: number, height: number): number {
+  if (!(extentX > 0) || !(extentY > 0)) return 1;
+  return Math.min(1, (width / 2 - EDGE) / extentX, (height / 2 - EDGE) / extentY);
+}
 
 /* -------------------------------------------------------------------------- */
 /*  Text measuring                                                            */
@@ -259,8 +267,9 @@ export interface HeroFrame {
 }
 
 /**
- * The ring that fits a frame: big as it can be while the straight strip, every
- * bend of it, and the labels all stay inside.
+ * The largest ring whose outside labels still fit the frame. Intermediate bends
+ * of the bars-to-ring morph are wider than this ring; the morph scales those
+ * frames down, and the last frame is this ring with no scale.
  */
 export function heroFrame(width: number, height: number, measure: Measure = measureText): HeroFrame {
   const { nameFs, pctFs } = heroFonts(width);
@@ -268,13 +277,7 @@ export function heroFrame(width: number, height: number, measure: Measure = meas
   for (const v of VALUE_ORDER) nameW = Math.max(nameW, measure(VALUES[v].name, nameFs, 500));
   const labelW = Math.max(nameW, measure("100%", pctFs, 700));
   const labelH = nameFs * 1.25 + 2 + pctFs * 1.25;
-  const R = Math.min(
-    HERO_MAX_R,
-    (width / 2 - EDGE) / BEND_EXTENT.x,
-    (height / 2 - EDGE) / BEND_EXTENT.y,
-    width / 2 - EDGE - LABEL_GAP - labelW,
-    height / 2 - EDGE - LABEL_GAP - labelH,
-  );
+  const R = Math.min(width / 2 - EDGE - LABEL_GAP - labelW, height / 2 - EDGE - LABEL_GAP - labelH);
   return { cx: width / 2, cy: height / 2, R: Math.max(R, HERO_MIN_R) };
 }
 
@@ -460,9 +463,9 @@ export function donutScene({ from, to, t, mode, width, height = width, measure =
   };
 }
 
-/** Diameter of a mark that sits in the hole, with air between it and the ring. */
+/** Diameter of the mark that fills the hole, out to the inner edge of the ring. */
 export function centerMarkSize(rIn: number): number {
-  return Math.round(Math.min(rIn * 0.9, 96));
+  return Math.round(rIn * 2);
 }
 
 /* -------------------------------------------------------------------------- */

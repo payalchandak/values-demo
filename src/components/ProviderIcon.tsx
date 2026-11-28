@@ -3,8 +3,15 @@ interface ProviderIconProps {
   src: string;
   /** Accessible name for the logo, e.g. "OpenAI". Required; announced by screen readers. */
   alt: string;
-  /** Outer diameter of the badge in pixels. Defaults to 40. */
+  /** Outer diameter of the badge in pixels. Defaults to 40. Ignored when `fill` is set. */
   size?: number;
+  /**
+   * Scale of the artwork inside the badge. 1 keeps the file's own margins.
+   * Larger values bleed to the circular clip so a padded asset fills the badge.
+   */
+  glyphScale?: number;
+  /** Fill the parent box instead of using `size`. The parent owns the diameter. */
+  fill?: boolean;
 }
 
 /**
@@ -16,20 +23,26 @@ interface ProviderIconProps {
  * Blossom) already include generous built-in margins, which provides the
  * internal padding around the mark.
  */
-export function ProviderIcon({ src, alt, size = 40 }: ProviderIconProps) {
+export function ProviderIcon({ src, alt, size = 40, glyphScale = 1, fill = false }: ProviderIconProps) {
   return (
     <span
-      className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-neutral-200 bg-white"
-      style={{ width: size, height: size }}
+      className={`${fill ? "flex h-full w-full" : "inline-flex"} shrink-0 items-center justify-center overflow-hidden rounded-full border border-neutral-200 bg-white`}
+      style={fill ? undefined : { width: size, height: size }}
     >
       <img
         src={src}
         alt={alt}
-        width={size}
-        height={size}
+        width={fill ? undefined : size}
+        height={fill ? undefined : size}
         draggable={false}
         className="block select-none"
-        style={{ width: "100%", height: "100%", objectFit: "contain" }}
+        style={{
+          width: `${glyphScale * 100}%`,
+          height: `${glyphScale * 100}%`,
+          maxWidth: "none",
+          flex: "none",
+          objectFit: "contain",
+        }}
       />
     </span>
   );

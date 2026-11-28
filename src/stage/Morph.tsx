@@ -7,9 +7,11 @@ import {
   LIGHT_OPACITY,
   SegmentPaths,
   DonutHole,
+  bendExtent,
   bendStrip,
   bentSegmentPath,
   centerMarkSize,
+  frameFitScale,
   clamp01,
   dominantValue,
   donutScene,
@@ -156,6 +158,24 @@ export default function Morph({
     const drawBars = bendP <= 0;
     const drawBent = bendP > 0 && bendP < 1;
     const bend = drawBent ? bendStrip(bendP, R, cx, cy) : null;
+    // The settled ring fills the frame. While the bars are still a long strip,
+    // that shape is taller or wider than the ring, so it scales down to stay
+    // on screen and eases back to 1 as it becomes the ring. The vote chapter
+    // freezes this before the stack, where the scale is 1.
+    let shapeFit = 1;
+    if (bendP > 0 && bendP < 1) {
+      const ext = bendExtent(bendP);
+      shapeFit = frameFitScale(ext.x * R, ext.y * R, W, H);
+    } else if (drawBars && stackP > 0) {
+      let ex = 0;
+      let ey = 0;
+      for (const b of bars) {
+        ex = Math.max(ex, Math.abs(b.x - cx), Math.abs(b.x + Math.max(b.len, 0) - cx));
+        ey = Math.max(ey, Math.abs(b.y - b.h / 2 - cy), Math.abs(b.y + b.h / 2 - cy));
+      }
+      shapeFit = frameFitScale(ex, ey, W, H);
+    }
+    const shapeTransform = shapeFit < 1 ? `translate(${cx} ${cy}) scale(${shapeFit}) translate(${-cx} ${-cy})` : undefined;
 
     svg = (
       <svg
@@ -167,13 +187,15 @@ export default function Morph({
         style={enter < 1 ? { opacity: enter } : undefined}
         data-testid="morph-svg"
       >
-        {drawBars &&
-          bars.map((b) => (
-            <rect key={b.v} data-anchor={`bar-${b.v}`} opacity={barsOpacity} x={b.x} y={b.y - b.h / 2} width={Math.max(b.len, 0)} height={b.h} rx={b.rx} fill={DONUT_INK} fillOpacity={opacityOf(b.v)} />
-          ))}
-        {bend &&
-          spans.map((sp) => <path key={sp.value} d={bentSegmentPath(bend, sp.u0, sp.u1)} fill={DONUT_INK} fillOpacity={opacityOf(sp.value)} />)}
-        {bendP >= 1 && <SegmentPaths scene={scene} />}
+        <g transform={shapeTransform}>
+          {drawBars &&
+            bars.map((b) => (
+              <rect key={b.v} data-anchor={`bar-${b.v}`} opacity={barsOpacity} x={b.x} y={b.y - b.h / 2} width={Math.max(b.len, 0)} height={b.h} rx={b.rx} fill={DONUT_INK} fillOpacity={opacityOf(b.v)} />
+            ))}
+          {bend &&
+            spans.map((sp) => <path key={sp.value} d={bentSegmentPath(bend, sp.u0, sp.u1)} fill={DONUT_INK} fillOpacity={opacityOf(sp.value)} />)}
+          {bendP >= 1 && <SegmentPaths scene={scene} />}
+        </g>
 
         {nameOpacity > 0 && (
           <g style={{ opacity: nameOpacity }} fontFamily={FONT_STACK}>

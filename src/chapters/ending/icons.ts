@@ -35,3 +35,17 @@ export const modelLogo = (profile: Profile): { src: string; alt: string } => ({
   src: LOGOS[profile.key] ?? letterUri(profile.displayName.charAt(0)),
   alt: profile.displayName,
 });
+
+/**
+ * How far to scale the artwork so the mark fills a circular badge.
+ * Simple-icon paths sit in a 24 box inside a 40 viewBox. The OpenAI blossom
+ * occupies the middle of its 716 canvas (about 366 across); it is held just
+ * inside the circle so the petal tips are not cut by the round clip.
+ */
+const SIMPLE_ICON_GLYPH_SCALE = 40 / 24;
+const OPENAI_GLYPH_SCALE = (716 / 366) * 0.92;
+
+export function heroGlyphScale(key: string): number {
+  if (key === "gpt") return OPENAI_GLYPH_SCALE;
+  return key in LOGOS ? SIMPLE_ICON_GLYPH_SCALE : 1;
+}

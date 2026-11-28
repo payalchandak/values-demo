@@ -11,6 +11,7 @@ import IndividualModels from "../chapters/ending/IndividualModels";
 import ModelsAndPhysicians from "../chapters/ending/ModelsAndPhysicians";
 import { AUTOPLAY_MODELS, GALLERY_PHYSICIANS, INDIVIDUAL_MODELS } from "../chapters/ending/profiles";
 import { individualLabelWeight } from "../chapters/ending/beats";
+import { heroGlyphScale } from "../chapters/ending/icons";
 import { clamp01, easeInOut } from "../chapters/ending/shared";
 import { FADE_MS } from "../design/motion";
 import { gptProfile } from "./data";
@@ -122,7 +123,9 @@ function placeIcon(root: HTMLElement, icon: HTMLElement, plan: IconPlan) {
     }
   }
   icon.style.opacity = String(opacity);
-  icon.style.transform = `translate(${left - box.left}px, ${top - box.top}px) scale(${size / ICON_SIZE})`;
+  icon.style.width = `${size}px`;
+  icon.style.height = `${size}px`;
+  icon.style.transform = `translate(${left - box.left}px, ${top - box.top}px)`;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -240,9 +243,19 @@ export default function Stage({ segment, ctx }: { segment: SegmentId; ctx: Chapt
         </div>
       )}
 
-      <div ref={iconRef} aria-hidden className="pointer-events-none absolute left-0 top-0 z-30 origin-top-left" style={{ opacity: 0 }}>
-        <div style={{ transform: `rotate(${spinDeg}deg)` }}>
-          <ProviderIcon src={openaiLogo} alt="OpenAI" size={ICON_SIZE} />
+      <div
+        ref={iconRef}
+        aria-hidden
+        className="pointer-events-none absolute left-0 top-0 z-30"
+        style={{ opacity: 0, width: ICON_SIZE, height: ICON_SIZE }}
+      >
+        <div className="h-full w-full" style={{ transform: `rotate(${spinDeg}deg)` }}>
+          <ProviderIcon
+            src={openaiLogo}
+            alt="OpenAI"
+            fill
+            glyphScale={segment === "individual-models" ? heroGlyphScale("gpt") : 1}
+          />
         </div>
       </div>
     </div>
