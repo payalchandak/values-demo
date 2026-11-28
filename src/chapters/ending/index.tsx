@@ -8,7 +8,7 @@ export { ALL_MODELS, ALL_PHYSICIANS, AUTOPLAY_MODELS, GALLERY_PHYSICIANS, INDIVI
 export { selectSpreadPhysicians } from "./profiles";
 export { closingBeats, individualBeats, individualLabelWeight } from "./beats";
 
-/** What the ending shows: the three held models, then row 1 (models) and row 2 (physicians). */
+/** What the ending shows: the three held models, then models on the left and physicians on the right. */
 export const endingSelection = {
   individualModelKeys: INDIVIDUAL_MODELS.map((m) => m.key),
   galleryModelKeys: AUTOPLAY_MODELS.map((m) => m.key),

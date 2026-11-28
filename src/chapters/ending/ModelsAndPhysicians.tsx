@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import Donut, { DOMINANT_BAND, DominantValue, DonutHole, SegmentPaths, centerMarkSize, dominantValue, donutScene, measureText, percentText, useBox, useFontEpoch } from "../../components/Donut";
 import ProviderIcon from "../../components/ProviderIcon";
-import { VALUES, VALUE_ORDER } from "../../design";
+import { NEUTRAL, VALUES, VALUE_ORDER } from "../../design";
 import type { Profile } from "../../study/types";
 import { GALLERY_STARTS, GALLERY_TIMING, easeInOut, itemIn, ramp } from "./beats";
 import { HERO_CHROME } from "./IndividualModels";
@@ -10,9 +10,8 @@ import { assertIndividualPhysicians } from "./profiles";
 import { EndingHeader, ModelMark, ModelName } from "./shared";
 
 export const CLOSING_QUESTION = "When one model gives advice at scale, whose priorities does it repeat?";
-export const KEY_LINE = "Each ring runs clockwise from the top: Autonomy, Beneficence, Nonmaleficence, Justice.";
-export const MODELS_CAPTION = "Language models";
-export const PHYSICIANS_CAPTION = "Physicians";
+export const MODELS_CAPTION = "Models";
+export const PHYSICIANS_CAPTION = "Doctors";
 
 /**
  * TODO: the final paper URL must be supplied by the author. This is the
@@ -27,20 +26,20 @@ export const PAPER_URL = "https://github.com/payalchandak/value-prism";
 const MAX_D = 150;
 /** Compact donuts are never smaller than this. */
 const MIN_D = 56;
-/** One row stays on one line while its donuts are at least this big. */
+/** Layouts whose donuts reach this size are preferred over tighter ones. */
 const READABLE_D = 84;
 const MIN_GAP = 8;
 const MAX_GAP = 28;
-const KEY_FS = 12;
-const KEY_LH = 16;
 const SECTION_H = 16;
 const CAP_FS = 11;
 const CAP_LH = 13;
 const ICON = 20;
-const GAP_KEY = 12;
-const GAP_LABEL = 8;
+const GAP_LABEL = 16;
 const ROW_GAP = 14;
-const SECTION_GAP = 20;
+/** Inset of each column from the frame edge. */
+const PAD_X = 4;
+/** Width reserved for the rule and the air on either side of it. */
+const DIVIDER_GUTTER = 48;
 
 const modelBelow = (capLines: number) => 6 + ICON + 4 + capLines * CAP_LH;
 const physicianBelow = (capLines: number) => 4 + capLines * CAP_LH;
@@ -55,12 +54,19 @@ export interface Placed {
   caption: string;
 }
 
+export interface ColumnLabel {
+  x: number;
+  y: number;
+  width: number;
+}
+
 export interface GalleryLayout {
   D: number;
-  keyY: number;
-  keyH: number;
-  modelsLabelY: number;
-  physiciansLabelY: number;
+  dividerX: number;
+  dividerTop: number;
+  dividerH: number;
+  modelsLabel: ColumnLabel;
+  physiciansLabel: ColumnLabel;
   models: Placed[];
   physicians: Placed[];
 }
@@ -76,75 +82,99 @@ const chunk = <T,>(items: readonly T[], size: number): T[][] => {
   return out;
 };
 
+interface Wrap {
+  D: number;
+  mRows: number;
+  pRows: number;
+  mCols: number;
+  pCols: number;
+}
+
 /**
- * Both rows share one donut size, as large as fits. Each row wraps into
- * balanced lines (3 + 3 and 4 + 4 on a phone) rather than shrinking the donuts.
+ * Models on the left, doctors on the right, split by a vertical rule.
+ * Both sides share one donut size, as large as fits, and each side wraps
+ * into its own lines rather than shrinking to stay on one row.
  */
 export function layoutGallery(W: number, H: number, models: readonly Profile[], physicians: readonly Profile[]): GalleryLayout {
-  const keyLines = Math.max(1, Math.ceil(measureText(KEY_LINE, KEY_FS, 400) / Math.max(W - 8, 1)));
-  const keyH = keyLines * KEY_LH;
+  const gutter = Math.min(DIVIDER_GUTTER, Math.max(20, W * 0.04));
+  const colW = Math.max(1, (W - 2 * PAD_X - gutter) / 2);
+  const leftX = PAD_X;
+  const rightX = PAD_X + colW + gutter;
+  const belowM = modelBelow(2);
+  const belowP = physicianBelow(2);
 
-  const candidates = new Map<string, { D: number; mc: number; pc: number; lines: number }>();
-  for (const ml of [1, 2, 3]) {
-    for (const pl of [1, 2, 3]) {
-      const mc = Math.ceil(models.length / ml);
-      const pc = Math.ceil(physicians.length / pl);
-      const mLines = Math.ceil(models.length / mc);
-      const pLines = Math.ceil(physicians.length / pc);
-      const fixed =
-        keyH + GAP_KEY + 2 * (SECTION_H + GAP_LABEL) + SECTION_GAP + mLines * modelBelow(2) + pLines * physicianBelow(2) + (mLines + pLines - 2) * ROW_GAP;
-      const wfit = (c: number) => (W - (c - 1) * MIN_GAP) / c;
-      const D = Math.min(MAX_D, wfit(mc), wfit(pc), (H - fixed) / (mLines + pLines));
-      candidates.set(`${mLines}/${pLines}`, { D, mc, pc, lines: mLines + pLines });
+  const candidates: Wrap[] = [];
+  for (const mRows of [1, 2, 3]) {
+    for (const pRows of [1, 2, 3, 4]) {
+      if (models.length === 0 || physicians.length === 0) continue;
+      const mCols = Math.ceil(models.length / mRows);
+      const pCols = Math.ceil(physicians.length / pRows);
+      if (Math.ceil(models.length / mCols) !== mRows || Math.ceil(physicians.length / pCols) !== pRows) continue;
+      const wfit = (cols: number) => (colW - (cols - 1) * MIN_GAP) / cols;
+      const extra = (lines: number, below: number) => lines * below + (lines - 1) * ROW_GAP;
+      const chrome = SECTION_H + GAP_LABEL;
+      const room = H - chrome;
+      const Dh =
+        mRows === pRows
+          ? (room - extra(mRows, Math.max(belowM, belowP))) / mRows
+          : Math.min((room - extra(mRows, belowM)) / mRows, (room - extra(pRows, belowP)) / pRows);
+      const D = Math.min(MAX_D, wfit(mCols), wfit(pCols), Dh);
+      candidates.push({ D, mRows, pRows, mCols, pCols });
     }
   }
-  const all = [...candidates.values()];
-  const readable = all.filter((c) => c.D >= READABLE_D);
-  const pool = readable.length > 0 ? readable : all;
+  const readable = candidates.filter((c) => c.D >= READABLE_D);
+  const pool = readable.length > 0 ? readable : candidates;
+  const heightOf = (c: Wrap) => Math.max(c.mRows, c.pRows);
   const best = pool.reduce((a, b) => {
-    if (readable.length > 0 && a.lines !== b.lines) return a.lines < b.lines ? a : b;
-    return a.D >= b.D ? a : b;
+    // Once the rings are large enough, keep both columns short so they read as a pair.
+    if (readable.length > 0 && heightOf(a) !== heightOf(b)) return heightOf(a) < heightOf(b) ? a : b;
+    if (a.D !== b.D) return a.D > b.D ? a : b;
+    if (heightOf(a) !== heightOf(b)) return heightOf(a) < heightOf(b) ? a : b;
+    return a.mRows + a.pRows <= b.mRows + b.pRows ? a : b;
   });
   const D = Math.max(Math.min(best.D, MAX_D), MIN_D);
 
-  const gapFor = (cols: number) => (cols > 1 ? Math.min(Math.max((W - cols * D) / (cols - 1), MIN_GAP), MAX_GAP) : 0);
+  const gapFor = (cols: number) => (cols > 1 ? Math.min(Math.max((colW - cols * D) / (cols - 1), MIN_GAP), MAX_GAP) : 0);
   const capLinesFor = (items: readonly Profile[], cols: number) => {
-    const colW = D + gapFor(cols) - 4;
-    return Math.min(2, Math.max(1, ...items.map((p) => Math.ceil(measureText(dominantCaption(p), CAP_FS, 400) / colW))));
+    const itemW = Math.max(1, D + gapFor(cols) - 4);
+    return Math.min(2, Math.max(1, ...items.map((p) => Math.ceil(measureText(dominantCaption(p), CAP_FS, 400) / itemW))));
   };
-  const mCap = capLinesFor(models, best.mc);
-  const pCap = capLinesFor(physicians, best.pc);
-  const mLinesN = Math.ceil(models.length / best.mc);
-  const pLinesN = Math.ceil(physicians.length / best.pc);
-  const mPitch = D + modelBelow(mCap) + ROW_GAP;
-  const pPitch = D + physicianBelow(pCap) + ROW_GAP;
-  const total =
-    keyH + GAP_KEY + 2 * (SECTION_H + GAP_LABEL) + SECTION_GAP + mLinesN * mPitch - ROW_GAP + pLinesN * pPitch - ROW_GAP;
-  let y = Math.max(0, (H - total) / 2);
+  const mPitch = D + modelBelow(capLinesFor(models, best.mCols)) + ROW_GAP;
+  const pPitch = D + physicianBelow(capLinesFor(physicians, best.pCols)) + ROW_GAP;
+  // Matching row counts share a pitch so rings line up across the rule.
+  const pitch = best.mRows === best.pRows ? Math.max(mPitch, pPitch) : 0;
+  const mUsed = pitch || mPitch;
+  const pUsed = pitch || pPitch;
+  const stack = (lines: number, rowPitch: number) => lines * rowPitch - ROW_GAP;
+  const contentH = SECTION_H + GAP_LABEL + Math.max(stack(best.mRows, mUsed), stack(best.pRows, pUsed));
+  const top = Math.max(0, (H - contentH) / 2);
+  const rowY = top + SECTION_H + GAP_LABEL;
 
-  const keyY = y;
-  y += keyH + GAP_KEY;
-  const modelsLabelY = y;
-  y += SECTION_H + GAP_LABEL;
-  const place = (items: readonly Profile[], cols: number, rowY: number, pitch: number): Placed[] => {
+  const place = (items: readonly Profile[], cols: number, originX: number, rowPitch: number): Placed[] => {
     const gap = gapFor(cols);
     return chunk(items, cols).flatMap((line, li) => {
       const lineW = line.length * D + (line.length - 1) * gap;
+      const start = originX + (colW - lineW) / 2;
       return line.map((profile, k) => ({
         profile,
-        x: (W - lineW) / 2 + k * (D + gap),
-        y: rowY + li * pitch,
+        x: start + k * (D + gap),
+        y: rowY + li * rowPitch,
         colW: D + gap - 4,
         caption: dominantCaption(profile),
       }));
     });
   };
-  const placedModels = place(models, best.mc, y, mPitch);
-  y += mLinesN * mPitch - ROW_GAP + SECTION_GAP;
-  const physiciansLabelY = y;
-  y += SECTION_H + GAP_LABEL;
-  const placedPhysicians = place(physicians, best.pc, y, pPitch);
-  return { D, keyY, keyH, modelsLabelY, physiciansLabelY, models: placedModels, physicians: placedPhysicians };
+
+  return {
+    D,
+    dividerX: leftX + colW + gutter / 2,
+    dividerTop: top,
+    dividerH: contentH,
+    modelsLabel: { x: leftX, y: top, width: colW },
+    physiciansLabel: { x: rightX, y: top, width: colW },
+    models: place(models, best.mCols, leftX, mUsed),
+    physicians: place(physicians, best.pCols, rightX, pUsed),
+  };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -166,11 +196,11 @@ export default function ModelsAndPhysicians({
   onReplay: () => void;
   /** False when the stage supplies the headline. */
   showHeader?: boolean;
-  /** Row 1, in display order. */
+  /** Left column, in display order. */
   models: readonly Profile[];
   /** The models held side by side at the end of the previous chapter; each donut flies to its slot. */
   heldKeys: readonly string[];
-  /** Row 2, in display order. Individual physicians only. */
+  /** Right column, in display order. Individual physicians only. */
   physicians: readonly Profile[];
   elapsedMs: number;
 }) {
@@ -272,21 +302,36 @@ export default function ModelsAndPhysicians({
       <div ref={body} className="relative min-h-0 flex-1">
         {layout && (
           <div className="absolute inset-0" style={{ opacity: rowsOpacity }} aria-hidden={q > 0.5}>
-            <p
-              className="absolute inset-x-0 text-balance text-center text-xs leading-4 text-gray-500"
-              style={{ top: layout.keyY, opacity: ramp(e, 0, T.captionFadeMs) }}
-            >
-              {KEY_LINE}
-            </p>
             <h2
-              className="absolute inset-x-0 text-center font-mono text-[11px] uppercase leading-4 tracking-widest text-gray-400"
-              style={{ top: layout.modelsLabelY, opacity: ramp(e, 0, T.captionFadeMs) }}
+              className="absolute text-center font-mono text-[11px] uppercase leading-4 tracking-widest text-gray-400"
+              style={{
+                left: layout.modelsLabel.x,
+                top: layout.modelsLabel.y,
+                width: layout.modelsLabel.width,
+                opacity: ramp(e, T.flyMs, T.captionFadeMs),
+              }}
             >
               {MODELS_CAPTION}
             </h2>
+            <div
+              aria-hidden
+              className="absolute w-px"
+              style={{
+                left: layout.dividerX,
+                top: layout.dividerTop,
+                height: layout.dividerH,
+                background: NEUTRAL.axis,
+                opacity: ramp(e, GALLERY_STARTS.physicians, T.captionFadeMs),
+              }}
+            />
             <h2
-              className="absolute inset-x-0 text-center font-mono text-[11px] uppercase leading-4 tracking-widest text-gray-400"
-              style={{ top: layout.physiciansLabelY, opacity: ramp(e, GALLERY_STARTS.physicians, T.captionFadeMs) }}
+              className="absolute text-center font-mono text-[11px] uppercase leading-4 tracking-widest text-gray-400"
+              style={{
+                left: layout.physiciansLabel.x,
+                top: layout.physiciansLabel.y,
+                width: layout.physiciansLabel.width,
+                opacity: ramp(e, GALLERY_STARTS.physicians, T.captionFadeMs),
+              }}
             >
               {PHYSICIANS_CAPTION}
             </h2>

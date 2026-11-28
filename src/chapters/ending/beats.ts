@@ -94,7 +94,7 @@ export const GALLERY_TIMING = {
   flyDelayMs: 150,
   /** The held donut's leading value fades first, in place. */
   flyLabelFadeMs: 300,
-  /** Key line and row captions fade in over this long. */
+  /** Column titles fade in over this long. */
   captionFadeMs: 400,
   /** One donut fading in, and the gap between neighbours. */
   itemFadeMs: 300,

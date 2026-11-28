@@ -149,5 +149,5 @@ export function sortPhysiciansByDominance(profiles: readonly Profile[]): Profile
   );
 }
 
-/** The eight physicians of the gallery's second row, in display order. */
+/** The eight physicians of the gallery's right column, in display order. */
 export const GALLERY_PHYSICIANS: readonly Profile[] = sortPhysiciansByDominance(SPREAD_PHYSICIANS);
