@@ -9,7 +9,7 @@ import { modelLogo } from "./icons";
 import { assertIndividualPhysicians } from "./profiles";
 import { EndingHeader, ModelMark, ModelName } from "./shared";
 
-export const CLOSING_QUESTION = "When one model gives advice at scale, whose priorities does it repeat?";
+export const CLOSING_QUESTION = "Does your model have the same values as your doctor?";
 export const MODELS_CAPTION = "Models";
 export const PHYSICIANS_CAPTION = "Doctors";
 
