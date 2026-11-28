@@ -92,7 +92,7 @@ export const GALLERY_TIMING = {
   /** The held donut shrinks and flies to its slot; the flight ends at flyMs and starts moving at flyDelayMs. */
   flyMs: 900,
   flyDelayMs: 150,
-  /** The held donut's outside labels fade first, in place. */
+  /** The held donut's leading value fades first, in place. */
   flyLabelFadeMs: 300,
   /** Key line and row captions fade in over this long. */
   captionFadeMs: 400,

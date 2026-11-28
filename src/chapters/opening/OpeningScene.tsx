@@ -16,7 +16,6 @@ import {
 } from "../../design";
 import type { Tag, Value } from "../../study/types";
 import { openingCase } from "./openingCase";
-import DecisionBoard from "./DecisionBoard";
 import OpeningResponse from "./OpeningResponse";
 import TuckedCase from "./TuckedCase";
 import Vignette, { VignetteText } from "./Vignette";
@@ -35,9 +34,13 @@ import { CASE_SHRINK_MS, COLLAPSE_MS, OPENING_BEATS, HEADING_SWAP_MS, OFFSETS, O
 /** Storyboard copy, verbatim. */
 const HEADLINES = [
   { text: "Do Language Models Share Your Doctor's Priorities?", size: "2.6em" }, // ch1
-  { text: "Doctors disagree on this decision", size: "1.7em" }, // ch2
+  { text: "Doctors disagree on this decision", size: "1.6em" }, // ch2, same size as the heading that replaces it
   { text: "Doctors disagree because they prioritize different values.", size: "1.6em" }, // ch3, replaces the ch2 heading in the same slot
 ] as const;
+
+if (HEADLINES[1].size !== HEADLINES[2].size) {
+  throw new Error("the disagreement headings share one size, so the swap does not move the line");
+}
 
 /** Display name only. Never a model version. */
 const PROVIDER = { name: "OpenAI", logo: openaiLogo } as const;
@@ -204,7 +207,7 @@ const PROBE_TIMES: readonly number[] = [
   at("framework", "all") + 800, // tinted case, labels under both choices, heading restored
   at("model", "ask") + MODEL_HANDOFF_MS / 2, // the case tucking while the response arrives
   at("model", "extracted"), // the case tucked, the labels and the whole answer on screen
-  at("model", "end") - 1, // the case tucked, the labels and GPT's decision row on screen
+  at("model", "end") - 1, // the case tucked, the labels, and the first decision dot
 ];
 
 /* -------------------------------------------------------------------------- */
@@ -245,27 +248,6 @@ function useBoxHeight() {
   useLayoutEffect(() => {
     if (!node) return;
     const measure = () => setHeight(node.offsetHeight);
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(node);
-    return () => ro.disconnect();
-  }, [node]);
-  return [setNode, height] as const;
-}
-
-/** Tallest child. Used to reserve one header height while value lines trade places. */
-function useMaxChildHeight() {
-  const [node, setNode] = useState<HTMLElement | null>(null);
-  const [height, setHeight] = useState(0);
-  useLayoutEffect(() => {
-    if (!node) return;
-    const measure = () => {
-      let max = 0;
-      for (const child of node.children) {
-        if (child instanceof HTMLElement) max = Math.max(max, child.offsetHeight);
-      }
-      setHeight((prev) => (Math.abs(prev - max) < 0.5 ? prev : max));
-    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(node);
@@ -318,9 +300,6 @@ function GrowIn({ enter, children }: { enter: number; children: ReactNode }) {
 const HEADING_CLASS =
   "mx-auto w-full max-w-[30em] text-balance text-center font-semibold leading-[1.12] tracking-tight";
 
-/** Framework heading size, relative to the question heading it sits inside. */
-const FRAMEWORK_FONT = `${parseFloat(HEADLINES[2].size) / parseFloat(HEADLINES[1].size)}em`;
-
 /** The value's full name, on a chip in that value's color. Never a letter. */
 function NameChip({ v }: { v: Value }) {
   return (
@@ -358,56 +337,37 @@ function frameworkHeadingHold(t: number, name: ReturnType<typeof valueSteps>["na
 
 /**
  * The framework heading and the value lines share one box above the case.
- * Once the framework heading is in, every line stays in that grid, so the
- * box is the taller of the heading and the tallest value line and the case
- * does not move as values change. The chip and its definition stay on one line.
- * Each value reuses the name enter and leave motion: one lifts out as the
- * next rises, and two are never up together.
+ * Every line is in that grid from the first frame, including while it is
+ * invisible, so the box is already the taller of the heading and the tallest
+ * value line. The case does not move when the heading swaps or when values
+ * change. The chip and its definition stay on one line. Each value reuses
+ * the name enter and leave motion: one lifts out as the next rises, and two
+ * are never up together.
  */
 function FrameworkHeading({ t, swap }: { t: number; swap: number }) {
   const steps = valueSteps(t);
   const hold = frameworkHeadingHold(t, steps.name);
-  const [textRef, textH] = useBoxHeight();
-  const [linesRef, linesH] = useMaxChildHeight();
-  const reserve = Math.max(textH, linesH);
   const p = Math.min(1, Math.max(0, swap));
-  // Settled height is the grid's own content, so a font change updates it
-  // immediately. The short grow while the framework heading arrives is the
-  // only place a measured pixel height is used.
-  const settled = p >= 1;
-  const growing = !settled && p > 0 && textH > 0 && reserve > 0;
-  const height = growing ? textH + (reserve - textH) * p : undefined;
   return (
     <span
-      className="relative grid w-full items-center"
-      style={{ gridArea: "1 / 1", opacity: p, fontSize: FRAMEWORK_FONT, height }}
+      className="grid w-full items-center"
+      style={{ gridArea: "1 / 1", opacity: p }}
       aria-hidden={p < 0.5}
     >
-      <span
-        ref={textRef}
-        className="block"
-        style={{ gridArea: "1 / 1", opacity: hold }}
-        aria-hidden={hold < 0.5}
-      >
+      <span className="block" style={{ gridArea: "1 / 1", opacity: hold }} aria-hidden={hold < 0.5}>
         {HEADLINES[2].text}
-      </span>
-      <span ref={linesRef} aria-hidden className="pointer-events-none invisible absolute inset-x-0 top-0">
-        {VALUE_ORDER.map((v) => (
-          <ValueLine key={v} v={v} />
-        ))}
       </span>
       {VALUE_ORDER.map((v) => {
         const opacity = steps.name[v];
         const shift = steps.nameShift[v];
-        const motion = shift === 0 ? undefined : `translateY(${shift}em)`;
         return (
           <span
             key={v}
-            className={settled ? "block w-full" : "absolute inset-x-0 top-1/2 block w-full"}
+            className="block w-full"
             style={{
               gridArea: "1 / 1",
               opacity,
-              transform: settled ? motion : `translateY(calc(-50% + ${shift}em))`,
+              transform: shift === 0 ? undefined : `translateY(${shift}em)`,
             }}
             aria-hidden={opacity < 0.5}
           >
@@ -508,7 +468,7 @@ function HeadlineReplace({
           className={HEADING_CLASS}
           style={{
             gridArea: "1 / 1",
-            fontSize: HEADLINES[1].size,
+            fontSize: HEADLINES[2].size,
             color: NEUTRAL.ink,
             opacity: questionOpacity,
             position: swapping || settledTitle ? "absolute" : undefined,
@@ -807,10 +767,10 @@ function Chips({ index, t, reserve = false }: { index: 0 | 1; t: number; reserve
 }
 
 /**
- * Icons and value labels share the room under a choice. The icons fade, and
- * the slot eases from their height to the full label stack. It never
- * collapses, so the heading, the case and the buttons stay put, and each
- * value fades into a row that is already open.
+ * Icons and value labels share the room under a choice. The slot is the
+ * taller of the two from the moment the choices are on screen, so the icons
+ * fading out does not move the heading, the case, or the buttons. Each value
+ * fades into a row that is already open.
  */
 function ReservedValues({
   t,
@@ -829,12 +789,12 @@ function ReservedValues({
   const { fade, close } = votesOut(t);
   const showVotes = votes !== null && close < 1;
   const from = heldVote.current;
-  const to = Math.max(from, labelH);
-  // Ease from the icons to the labels. Once the icons are gone the labels are
-  // in flow, so a subgrid row keeps their height even before this is measured.
-  const slot = from > 0 && to > 0 ? from + (to - from) * close : undefined;
+  // The taller of the icons and the labels, from the first frame either is
+  // measured. The slot never eases between them, so the heading, the case and
+  // the buttons stay where this frame leaves them.
+  const slot = Math.max(from, labelH);
   return (
-    <div className="relative w-full" style={{ minHeight: slot }}>
+    <div className="relative w-full" style={{ minHeight: slot > 0 ? slot : undefined }}>
       {showVotes && (
         <div ref={voteRef} style={{ opacity: 1 - fade }} aria-hidden={fade >= 1}>
           <PhysicianVotes index={index} enterOf={(i) => voteEnter(votes, i)} />
@@ -852,21 +812,25 @@ export function SettledChoice({
   label,
   selected = 0,
   dim = 0,
+  grow = false,
 }: {
   label: ReactNode;
   /** 0..1, drawn as the choice the model landed on. */
   selected?: number;
   /** 0..1, the choice that lost. */
   dim?: number;
+  /** Fill the height the card has left after the minimized case. */
+  grow?: boolean;
 }) {
   const s = Math.min(1, Math.max(0, selected));
   const d = Math.min(1, Math.max(0, dim));
-  if (s <= 0 && d <= 0) return <ChoiceFace label={label} selected={false} />;
+  const face = `flex h-full min-w-0 items-center justify-center rounded-[0.7em] border bg-white px-[0.85em] text-center ${grow ? "min-h-0 flex-1 py-[0.7em]" : "py-[0.4em]"}`;
+  if (s <= 0 && d <= 0) return <ChoiceFace label={label} selected={false} grow={grow} />;
   const neutral = `color-mix(in srgb, ${NEUTRAL.ink} 28%, white)`;
   return (
     <div
       aria-current={s >= 0.5 ? "true" : undefined}
-      className="flex h-full min-w-0 items-center justify-center rounded-[0.7em] border bg-white px-[0.85em] py-[0.4em] text-center"
+      className={face}
       style={{
         borderColor: `color-mix(in srgb, ${OPTION_ACCENT} ${s * 100}%, ${neutral})`,
         backgroundColor: `color-mix(in srgb, #ECEEF1 ${s * 100}%, #FFFFFF)`,
@@ -882,12 +846,12 @@ export function SettledChoice({
   );
 }
 
-function ChoiceFace({ label, selected }: { label: ReactNode; selected: boolean }) {
+function ChoiceFace({ label, selected, grow = false }: { label: ReactNode; selected: boolean; grow?: boolean }) {
   const frame = selected ? OPTION_ACCENT : `color-mix(in srgb, ${NEUTRAL.ink} 28%, white)`;
   return (
     <div
       aria-current={selected ? "true" : undefined}
-      className="flex h-full min-w-0 items-center justify-center rounded-[0.7em] border bg-white px-[0.85em] py-[0.4em] text-center transition-colors duration-75 ease-out"
+      className={`flex h-full min-w-0 items-center justify-center rounded-[0.7em] border bg-white px-[0.85em] text-center transition-colors duration-75 ease-out ${grow ? "min-h-0 flex-1 py-[0.7em]" : "py-[0.4em]"}`}
       style={{
         borderColor: frame,
         backgroundColor: selected ? "#F4F4F5" : "#FFFFFF",
@@ -919,11 +883,7 @@ function OptionCard({
   return (
     <li className="flex min-w-0 flex-col gap-[0.45em] @md:col-span-1 @md:row-span-2 @md:grid @md:grid-rows-subgrid @md:gap-y-[0.45em]">
       <ChoiceFace label={openingCase.choices[index]} selected={selected} />
-      {showChips ? (
-        <ReservedValues t={t} index={index} votes={votes} />
-      ) : (
-        votes !== null && <PhysicianVotes index={index} enterOf={(i) => voteEnter(votes, i)} />
-      )}
+      {(showChips || votes !== null) && <ReservedValues t={t} index={index} votes={votes} />}
     </li>
   );
 }
@@ -1144,7 +1104,6 @@ const SceneBody = memo(function SceneBody({
   const questionExit = handoff.questionCollapse;
   const showHeading = inHook || questionExit < 1;
 
-  const modelsAt = at("model", "models");
   const sharedCard = !probe && !ghost;
   const showSummary = (t >= at("hook", "patient") && t < FRAMEWORK_AT) || (recallPatient && t >= recall + FADE_MS);
   const summaryOpacity =
@@ -1152,8 +1111,7 @@ const SceneBody = memo(function SceneBody({
       ? ramp(t, recall + FADE_MS, recall + FADE_MS * 2)
       : visibility(t, at("hook", "patient"), at("hook", "patient") + FADE_MS);
   const responseEnter = handoff.responseEnter;
-  const showResponse = t >= ask && responseEnter > 0 && t < modelsAt;
-  const showBoard = t >= modelsAt && t < openingEnd;
+  const showResponse = t >= ask && responseEnter > 0 && t < openingEnd;
   const collapse = ramp(t, at("model", "collapse"), at("model", "collapse") + COLLAPSE_MS);
 
   // The case: the plain card through the dilemma, the vignette that takes its tints through the
@@ -1287,7 +1245,6 @@ const SceneBody = memo(function SceneBody({
         </Block>
       )}
 
-      {showBoard && <DecisionBoard t={t} sharedIcon={sharedIcon && !ghost} />}
     </div>
   );
 });

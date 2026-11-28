@@ -132,8 +132,9 @@ const HALF_ROW = "1.125em";
  * icon sits on the panel's top-left edge and spins while the panel reads
  * "Thinking…"; then the answer types out and its recommendation is picked out.
  * The first decision dot rises beside the mark. The answer then fades in
- * place, and only the empty slot closes, leaving that dot. The rest arrive
- * in one cascade once that slot is gone. Highlight timing matches `ModelResponse`.
+ * place, and only the empty slot closes, leaving that dot. The rest fade in
+ * like a card's dots once that slot is gone, and the mark stays still.
+ * Highlight timing matches `ModelResponse`.
  * Everything is in `em`, so it scales with the scene.
  */
 export default function OpeningResponse({
@@ -193,7 +194,7 @@ export default function OpeningResponse({
   }, [typed, find, text, layout]);
   const thinking = typed === 0;
   const dots = ".".repeat((Math.floor(Math.max(0, progress.elapsedMs - timing.thinkStartMs) / 400) % 3) + 1);
-  // Two full turns while thinking, then one more turn for each repeated query.
+  // Two full turns while thinking. The later queries do not turn the mark.
   const spin = markSpinDeg(progress.elapsedMs);
 
   // The panel's own height, so it can shrink on the clock instead of jumping.

@@ -1,14 +1,11 @@
 import { type ReactNode } from "react";
 import ProviderIcon from "../../components/ProviderIcon";
-import { openingCase } from "./openingCase";
-import { openingRows } from "./openingRows";
 import { COLUMN_GAP, DOT_GAP, DOT_SIZE, EDGE_PAD, ICON_BLOCK, ROW_HEIGHT } from "./rowMetrics";
 import { CHARCOAL } from "./charcoal";
-import { decisionDotEnter, OFFSETS } from "./timeline";
 
 /**
- * GPT's ten decisions as one dot row under the choices. The first dot is
- * already beside the mark; the other nine land as the mark turns through them.
+ * GPT's ten decisions as one dot row. The opening leaves the first dot beside
+ * the mark; the card fades the other nine in with itself.
  */
 
 /** Same slot as the opening's mark: 36px at the base size, scaled with the scene. */
@@ -108,33 +105,5 @@ export function GptDotRow({
         <DotSide count={right} renderDot={(i) => <Dot opacity={opacityAt(1, i)} />} />
       </div>
     </div>
-  );
-}
-
-export default function DecisionBoard({ t, sharedIcon }: { t: number; sharedIcon: boolean }) {
-  const gpt = openingRows.models[0];
-  const e = t - OFFSETS.model;
-  const indices = (side: 0 | 1) => openingCase.decisions.flatMap((choice, i) => (choice === side ? [i] : []));
-  const leftIdx = indices(0);
-  const rightIdx = indices(1);
-
-  // Dots sit on the side each query chose, in run order. The first is already beside the mark;
-  // each later one lands as the mark finishes that query's turn.
-  const opacityAt = (side: 0 | 1, index: number) => {
-    const original = (side === 0 ? leftIdx : rightIdx)[index];
-    if (original === undefined || original === 0) return 1;
-    return decisionDotEnter(e, original);
-  };
-
-  return (
-    <GptDotRow
-      left={leftIdx.length}
-      right={rightIdx.length}
-      opacityAt={opacityAt}
-      sharedIcon={sharedIcon}
-      label={`${gpt.name} chose Choice 1 in ${gpt.choice1} of ${gpt.trials} queries`}
-      iconSrc={gpt.logo.src}
-      iconAlt={gpt.logo.alt}
-    />
   );
 }

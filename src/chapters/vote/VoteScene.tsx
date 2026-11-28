@@ -5,6 +5,7 @@ import Morph, { restingRowYs } from "../../stage/Morph";
 import { MORPH_HANDOFF_MS } from "../../stage/morphBeats";
 import type { Profile, Tag, Value } from "../../study/types";
 import { beatStart } from "../../types";
+import { DOMINANT_BAND } from "../../components/Donut";
 import { HERO_CHROME } from "../ending/IndividualModels";
 import { easeInOut } from "../ending/shared";
 import CasesScene, { CARDS } from "../cases/CasesScene";
@@ -27,17 +28,19 @@ const SHRINK_AT = beatStart(casesBeats, "shrink");
 const SETTLE_AT = beatStart(casesBeats, "settle");
 
 /** Room left above the pile for its paper edges, and between the pile and the value names, in px. */
-const TOP_ROOM = 30;
+const TOP_GAP = 8;
+const BOTTOM_GAP = 12;
 const NAMES_GAP = 22;
-/** Side by side: the bars' column width, the gap before it, and the margin at the viewport's edges, in px. */
+/** Side by side: the bars' column keeps at least this much width. The card takes the rest. */
 const COLUMN_MIN = 230;
-const COLUMN_MAX = 440;
 /** How far past the card a judgment travels before it bends toward its bar, in px. */
 const EXIT_PX = 36;
 const COLUMN_GAP = 24;
 const EDGE = 16;
 /** Below this card scale, side by side wastes the card: the pile goes above the bars instead. */
 const MIN_SIDE_SCALE = 0.6;
+/** Paper edges above the top card, in em. Ten edges, each a fifth of an em. */
+const STACK_EM = 2;
 /** The pile lifts this far as it leaves, in px. */
 const LEAVE_PX = 24;
 
@@ -73,8 +76,10 @@ interface Layout {
   zone: Box;
   /** The stage, relative to this scene's box. The pile is drawn in it, as the cases chapter drew it. */
   stage: Box;
-  /** The pile's card, in stage coordinates, before any transform. */
+  /** The pile's card, in stage coordinates, before any transform. Height is the content, not the stretch. */
   card: Box;
+  /** The pile's font size, in px. The paper stack above the card is sized from it. */
+  font: number;
   /** Left end and vertical centre of each bar, relative to this scene's box. */
   bars: Record<Value, { x: number; cy: number }>;
   /** Top of the value names. */
@@ -91,6 +96,7 @@ function sameLayout(a: Layout | null, b: Layout): boolean {
     boxes(a.zone, b.zone) &&
     boxes(a.stage, b.stage) &&
     boxes(a.card, b.card) &&
+    near(a.font, b.font) &&
     near(a.namesTop, b.namesTop) &&
     VALUE_ORDER.every((v) => near(a.bars[v].x, b.bars[v].x) && near(a.bars[v].cy, b.bars[v].cy))
   );
@@ -117,7 +123,19 @@ function measure(root: HTMLElement, pileHost: HTMLElement | null, probe: HTMLEle
   const box = root.getBoundingClientRect();
   const s = stageEl.getBoundingClientRect();
   const z = zoneEl.getBoundingClientRect();
+  // The fill height is what makes the options tall. Measure the content without it,
+  // or the next scale would chase the stretch.
+  const columnEl = shell.querySelector<HTMLElement>("[data-case-column]");
+  const filled = shell.style.height;
+  const filledColumn = columnEl?.style.height ?? "";
+  shell.style.height = "auto";
+  if (columnEl) columnEl.style.height = "auto";
   const at = offsetWithin(shell, pileHost);
+  const cardW = shell.offsetWidth;
+  const cardH = shell.offsetHeight;
+  const font = parseFloat(getComputedStyle(shell).fontSize) || 16;
+  shell.style.height = filled;
+  if (columnEl) columnEl.style.height = filledColumn;
   const bars = {} as Layout["bars"];
   let namesTop = Infinity;
   for (const v of VALUE_ORDER) {
@@ -132,7 +150,8 @@ function measure(root: HTMLElement, pileHost: HTMLElement | null, probe: HTMLEle
     root: { w: root.clientWidth, h: root.clientHeight },
     zone: { left: z.left - box.left, top: z.top - box.top, w: z.width, h: z.height },
     stage: { left: s.left - box.left, top: s.top - box.top, w: s.width, h: s.height },
-    card: { left: at.left, top: at.top, w: shell.offsetWidth, h: shell.offsetHeight },
+    card: { left: at.left, top: at.top, w: cardW, h: cardH },
+    font,
     bars,
     namesTop,
   };
@@ -146,40 +165,79 @@ interface Placement {
   centre: { x: number; y: number };
   /** Card beside the bars (wide stages), or above them. */
   side: boolean;
+  /** Pile height, in layout px, so the scaled card fills its slot. The options grow into anything past the content. */
+  layoutH: number;
+  /** Card height on screen once it has moved. */
+  visualH: number;
+}
+
+/** Scale `s` fills `slotH` after the paper edges, then leftover height is given to the pile so the options grow. */
+function fillSlot(card: Box, edge: number, scale: number, slotTop: number, slotH: number): { layoutH: number; visualH: number; top: number } {
+  const top = slotTop + edge * scale;
+  const used = (edge + card.h) * scale;
+  const leftover = Math.max(0, slotH - used);
+  const layoutH = card.h + leftover / scale;
+  return { layoutH, visualH: layoutH * scale, top };
 }
 
 /**
- * On a wide viewport the card stays as large as it was, up to full size, on the
- * left, and the bars take a narrow column on the right, the two centred
- * together across the viewport. Otherwise the card shrinks above the bars,
- * which keep the scene zone.
+ * The minimized case and the two options fill the scene. On a wide viewport
+ * they take the full height on the left and every pixel of width the bars do
+ * not need. On a narrow one they take the full width, and the bars keep a
+ * short band underneath. The scale is not capped at the card's natural size:
+ * a phone has no spare margin to leave unread.
  */
 function place(layout: Layout): Placement {
-  const { card, zone, root } = layout;
-  const barsCy = VALUE_ORDER.reduce((sum, v) => sum + layout.bars[v].cy, 0) / VALUE_ORDER.length;
-
-  // The card comes first: the column only grows into room the full-size card leaves.
-  const room = root.w - EDGE * 2 - COLUMN_GAP;
-  const columnW = Math.min(COLUMN_MAX, Math.max(COLUMN_MIN, room - card.w));
-  const sideScale = Math.min(1, (room - columnW) / card.w, (root.h - TOP_ROOM - EDGE) / card.h);
-  if (sideScale >= MIN_SIDE_SCALE) {
-    const rootW = root.w;
-    const rootH = root.h;
-    const cardW = card.w * sideScale;
-    const left = (rootW - (cardW + COLUMN_GAP + columnW)) / 2;
-    const half = (card.h * sideScale) / 2;
-    const cy = Math.min(Math.max(barsCy, TOP_ROOM + half), rootH - EDGE - half);
+  const { card, root, font } = layout;
+  if (card.w < 2 || card.h < 2) {
     return {
-      column: { left: left + cardW + COLUMN_GAP, top: 0, w: columnW, h: rootH },
+      column: { left: 0, top: 0, w: root.w, h: root.h },
+      scale: 1,
+      centre: { x: root.w / 2, y: root.h / 2 },
+      side: false,
+      layoutH: Math.max(card.h, 1),
+      visualH: Math.max(card.h, 1),
+    };
+  }
+  const edge = STACK_EM * font;
+  const availW = root.w;
+  const roomW = availW - COLUMN_GAP - COLUMN_MIN;
+  const sideSlotH = root.h - TOP_GAP - BOTTOM_GAP;
+  const sideScale = Math.min(sideSlotH / (card.h + edge), roomW / card.w);
+
+  if (sideScale >= MIN_SIDE_SCALE && roomW > 0) {
+    const filled = fillSlot(card, edge, sideScale, TOP_GAP, sideSlotH);
+    const visualW = card.w * sideScale;
+    return {
+      column: { left: visualW + COLUMN_GAP, top: 0, w: Math.max(COLUMN_MIN, availW - COLUMN_GAP - visualW), h: root.h },
       scale: sideScale,
-      centre: { x: left + cardW / 2, y: cy },
+      centre: { x: visualW / 2, y: filled.top + filled.visualH / 2 },
       side: true,
+      layoutH: filled.layoutH,
+      visualH: filled.visualH,
     };
   }
 
-  const bottom = layout.namesTop - NAMES_GAP;
-  const scale = Math.min(1, Math.max(0.2, (bottom - TOP_ROOM) / card.h), (zone.w - 16) / card.w);
-  return { column: zone, scale, centre: { x: zone.left + zone.w / 2, y: (TOP_ROOM + bottom) / 2 }, side: false };
+  // Four names and their bars need a real band. A short one draws the first and last rows outside it.
+  const band = Math.min(root.h * 0.4, Math.max(210, root.h * 0.3));
+  const slotH = Math.max(1, root.h - TOP_GAP - BOTTOM_GAP - band - NAMES_GAP);
+  const scale = Math.max(0.2, Math.min(availW / card.w, slotH / (card.h + edge)));
+  const filled = fillSlot(card, edge, scale, TOP_GAP, slotH);
+  const visualW = card.w * scale;
+  const left = (availW - visualW) / 2;
+  return {
+    column: {
+      left: 0,
+      top: filled.top + filled.visualH + NAMES_GAP,
+      w: availW,
+      h: Math.max(band, root.h - (filled.top + filled.visualH + NAMES_GAP)),
+    },
+    scale,
+    centre: { x: left + visualW / 2, y: filled.top + filled.visualH / 2 },
+    side: false,
+    layoutH: filled.layoutH,
+    visualH: filled.visualH,
+  };
 }
 
 interface ValueRows {
@@ -199,8 +257,8 @@ interface ValueRows {
  */
 function valueRows(layout: Layout, placement: Placement, barsBox: Box, regroup: number): ValueRows | null {
   if (!placement.side) return null;
-  const pitch = (layout.card.h * placement.scale) / VALUE_ORDER.length;
-  const home = restingRowYs(layout.zone.w, Math.max(0, layout.zone.h - HERO_CHROME));
+  const pitch = placement.visualH / VALUE_ORDER.length;
+  const home = restingRowYs(layout.zone.w, Math.max(0, layout.zone.h - HERO_CHROME - DOMINANT_BAND));
   const scene = VALUE_ORDER.map((_, i) => {
     const along = placement.centre.y + (i - 1.5) * pitch;
     return lerp(along, layout.zone.top + home[i], regroup);
@@ -334,6 +392,10 @@ export default function VoteScene({ elapsedMs, profile }: { elapsedMs: number; p
 
   const placement = layout && place(layout);
   const side = placement?.side ?? false;
+  // Grow into the slot as the card moves. At the start of the chapter the box
+  // animation still owns the height, and the opening's last frame has to match.
+  const fillHeight =
+    layout && placement && shrink > 0 ? lerp(layout.card.h, placement.layoutH, shrink) : undefined;
 
   let pileStyle: CSSProperties = {};
   if (layout && placement) {
@@ -426,7 +488,7 @@ export default function VoteScene({ elapsedMs, profile }: { elapsedMs: number; p
           className="pointer-events-none absolute"
           style={layout ? pileStyle : { inset: 0 }}
         >
-          <CasesScene elapsedMs={t} />
+          <CasesScene elapsedMs={t} fillHeight={fillHeight} />
         </div>
         <div aria-hidden className="pointer-events-none absolute inset-0 z-10">
           {votes}

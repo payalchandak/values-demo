@@ -140,8 +140,9 @@ const HIGHLIGHT_AT = REVEALED_AT + 1000;
 const EXTRACT_AT = HIGHLIGHT_AT + 1700;
 const EXTRACTED_AT = EXTRACT_AT + 1000;
 /**
- * The excerpted query's dot rises beside the mark, holds, and then the answer
- * shrinks away. The other nine follow in one cascade, once that slot is gone.
+ * The excerpted query's dot rises beside the mark, then the answer shrinks
+ * away. The case is already minimized and both options are on screen. Once
+ * that dot is in, the other nine, the card, and the zoom start together.
  */
 const FIRST_DOT_MS = 400;
 const FIRST_DOT_HOLD_MS = 240;
@@ -149,10 +150,12 @@ const FIRST_DOT_AT = EXTRACTED_AT;
 /** The answer fades in place, then its slot closes, once the first dot has landed. */
 export const COLLAPSE_MS = 560;
 const COLLAPSE_AT = FIRST_DOT_AT + FIRST_DOT_MS + FIRST_DOT_HOLD_MS;
+/** The first dot is settled and the answer is gone. The next chapter begins. */
+const SETTLED_AT = COLLAPSE_AT + COLLAPSE_MS;
 /**
  * Choice each recorded query made, in run order. 0 = choice 1, 1 = choice 2.
  * Straight from the recorded runs (opening.json), so GPT's row matches
- * decisions.json. The first dot is that first query; the rest arrive together.
+ * decisions.json. The first dot is that first query; the rest arrive with the card.
  */
 const SHOWN_CHOICES: readonly (0 | 1)[] = openingCase.decisions;
 const shownChoice1 = SHOWN_CHOICES.filter((c) => c === 0).length;
@@ -167,11 +170,13 @@ export const FIRST_DOT_CHOICE: 0 | 1 = firstChoice;
 /** Turns of the provider mark before the answer types: two full turns. */
 const FIRST_SPIN_DEG = 720;
 
-/** Rotation of the provider mark in degrees at chapter-local time `e`. The thinking turn ends upright. */
+/**
+ * Rotation of the provider mark in degrees at chapter-local time `e`.
+ * Two turns while the written answer is thought, ending upright. The other
+ * queries do not turn it: their dots arrive with the card.
+ */
 export function markSpinDeg(e: number): number {
-  let deg = ramp(e, THINK_AT, REVEAL_AT) * FIRST_SPIN_DEG;
-  for (const spin of REPEAT_SPINS) deg += spinProgress(ramp(e, spin.start, spin.end), spin.ease) * 360;
-  return deg;
+  return ramp(e, THINK_AT, REVEAL_AT) * FIRST_SPIN_DEG;
 }
 
 /**
@@ -201,28 +206,9 @@ export function modelHandoff(elapsedMs: number): {
 }
 
 /**
- * After the answer's slot has closed, the other nine decisions arrive as one
- * cascade: the mark turns without stopping, and a dot lands at the end of
- * each turn. The row is on screen only long enough to read, then the card draws.
- * Chapter-local ms.
- */
-/** Breath after the slot closes, before the mark turns again. */
-export const SPINS_DELAY_MS = 80;
-/** A dot fades in across the end of its turn, overlapping the next one. */
-export const MODEL_ROW_IN_MS = 200;
-/** One turn at the cascade's cruising speed. Back to back, so the mark never stops between dots. */
-const REPEAT_TURN_MS = 150;
-/**
- * The first turn eases in from rest and the last eases out to a stop.
- * Twice the cruise turn, so each joins that speed instead of jerking.
- */
-const REPEAT_EASE_MS = REPEAT_TURN_MS * 2;
-/** The finished row, then the card. Long enough to see every dot, not a hold. */
-export const DECISIONS_HOLD_MS = 280;
-/**
- * Physician icons fade, then the slot they held eases to the value labels.
- * The slot does not collapse, so the heading, the case and the choices stay
- * where the dilemma left them.
+ * Physician icons fade in the slot they share with the value labels.
+ * The slot is already the taller of the two, so the heading, the case and
+ * the choices stay where the dilemma left them.
  */
 export const VOTES_FADE_MS = 350;
 export const VOTES_CLOSE_MS = 500;
@@ -231,36 +217,6 @@ export const VOTES_CLOSE_MS = 500;
  * over this span from the framework chapter's start. A wide screen shows the same text, so nothing moves.
  */
 export const CASE_SETTLE_MS = 600;
-
-const MODELS_AT = COLLAPSE_AT + COLLAPSE_MS + SPINS_DELAY_MS;
-
-/** How a turn moves: cruise, ease in from rest, or ease out to a stop. */
-type SpinEase = "cruise" | "in" | "out";
-
-/** 0..1 progress of a turn. Ease-in and ease-out meet the cruise speed at the join. */
-function spinProgress(x: number, ease: SpinEase): number {
-  if (ease === "in") return x * x;
-  if (ease === "out") return 1 - (1 - x) ** 2;
-  return x;
-}
-
-/** Chapter-local start and end of the turn behind query `n` (1 = the second query). */
-const REPEAT_SPINS: readonly { start: number; end: number; ease: SpinEase }[] = (() => {
-  const out: { start: number; end: number; ease: SpinEase }[] = [];
-  const remaining = SHOWN_CHOICES.length - 1;
-  let atMs = MODELS_AT;
-  for (let n = 0; n < remaining; n++) {
-    const ease: SpinEase = n === 0 ? "in" : n === remaining - 1 ? "out" : "cruise";
-    const dur = ease === "cruise" ? REPEAT_TURN_MS : REPEAT_EASE_MS;
-    out.push({ start: atMs, end: atMs + dur, ease });
-    atMs += dur;
-  }
-  return out;
-})();
-const lastSpin = REPEAT_SPINS[REPEAT_SPINS.length - 1];
-if (!lastSpin) throw new Error("timeline: GPT has no further queries to show");
-/** The last dot is fully in as its turn stops. */
-const LAST_DOT_AT = lastSpin.end;
 
 const model = [
   { name: "ask", startMs: 0 }, // "Doctors disagree on this decision" starts leaving; the response eases in with it
@@ -272,8 +228,7 @@ const model = [
   { name: "extracted", startMs: EXTRACTED_AT },
   { name: "firstDot", startMs: FIRST_DOT_AT }, // the excerpt's dot rises beside the mark
   { name: "collapse", startMs: COLLAPSE_AT }, // answer fades in place, then its slot closes; the first dot stays
-  { name: "models", startMs: MODELS_AT }, // the mark turns straight through the remaining queries; each turn ends in a dot
-  { name: "end", startMs: LAST_DOT_AT + DECISIONS_HOLD_MS }, // the row has settled; the card draws next
+  { name: "end", startMs: SETTLED_AT }, // first dot is in; the other nine, the card and the zoom start together
 ] as const satisfies readonly Beat[];
 
 const round100 = (ms: number): number => Math.round(ms / 100) * 100;
@@ -406,12 +361,6 @@ export const visibility = (
 export function firstDotEnter(elapsedMs: number): number {
   const start = beatStart(OPENING_BEATS.model, "firstDot");
   return easeInOut(ramp(elapsedMs, start, start + FIRST_DOT_MS));
-}
-
-/** Dot for query `index` (1 = the second), 0..1. It lands as that query's turn ends. Chapter-local ms. */
-export function decisionDotEnter(elapsedMs: number, index: number): number {
-  const spin = REPEAT_SPINS[index - 1];
-  return spin ? easeInOut(ramp(elapsedMs, spin.end - MODEL_ROW_IN_MS, spin.end)) : 1;
 }
 
 /**

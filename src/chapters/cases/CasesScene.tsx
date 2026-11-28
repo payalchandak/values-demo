@@ -11,7 +11,7 @@ import { CaseHeaderLine } from "../opening/TuckedCase";
 import { openingCase } from "../opening/openingCase";
 import { openingRows } from "../opening/openingRows";
 import { dotRowVars } from "../opening/rowMetrics";
-import { at } from "../opening/timeline";
+import { FIRST_DOT_CHOICE, at } from "../opening/timeline";
 import { addedCases, GPT_TRIALS, type DilemmaCard } from "./data";
 import {
   ACT_LEAD_MS,
@@ -36,7 +36,7 @@ import { votingValues, winnerSide, winnerTag } from "./votes";
 
 /** The opening's width cap, and the card's width once it has narrowed, in em. */
 const OPEN_EM = 46;
-const CARD_EM = 34;
+export const CARD_EM = 34;
 /** Padding the white card opens around its content, in em. */
 const PAD_EM = 0.9;
 /** Space around the card on the stage, in px. */
@@ -102,64 +102,6 @@ function sink(t: number, i: number): { up: number; shrink: number } {
   }
   const d = Math.min(depth, MAX_EDGES);
   return { up: d * EDGE_EM, shrink: d * EDGE_SHRINK };
-}
-
-/** How long a skipped card's text and marks take to blend in over the last card's. */
-const BLEND_MS = 380;
-/** The header and choice text blend slower and softer, so the skip reads as a haze. */
-const TEXT_BLEND_MS = 900;
-const TEXT_HAZE_OPACITY = 0.6;
-const TEXT_HAZE_BLUR_EM = 0.06;
-
-/** Share of case `j` in the blend at time `t`: in as it starts, out as the next one starts. */
-function blendWeight(t: number, j: number, ms: number): number {
-  const fade = (k: number) =>
-    k === 0 ? 1 : smooth(ramp(t, startOf(k), startOf(k) + ms));
-  const next = j + 1 < CARDS.length ? fade(j + 1) : 0;
-  return fade(j) * (1 - next);
-}
-
-/** The cases still showing in a skipped card's blend, oldest first. */
-function blendOf(
-  t: number,
-  i: number,
-  ms = BLEND_MS,
-): { card: DilemmaCard; w: number }[] {
-  const out: { card: DilemmaCard; w: number }[] = [];
-  for (let j = Math.max(0, i - 12); j <= i; j++) {
-    const w = blendWeight(t, j, ms);
-    if (w > 0.005) out.push({ card: CARDS[j], w });
-  }
-  return out;
-}
-
-function Blend({
-  items,
-  text,
-}: {
-  items: { card: DilemmaCard; w: number }[];
-  text: (c: DilemmaCard) => string;
-}) {
-  // One case alone reads sharp; a mix of several goes soft and faint.
-  const haze = 1 - Math.max(0, ...items.map((it) => it.w));
-  return (
-    <span
-      className="grid min-w-0"
-      style={{
-        filter: haze > 0.01 ? `blur(${haze * TEXT_HAZE_BLUR_EM}em)` : undefined,
-      }}
-    >
-      {items.map(({ card, w }) => (
-        <span
-          key={card.id}
-          className="col-start-1 row-start-1 min-w-0 truncate"
-          style={{ opacity: w * lerp(1, TEXT_HAZE_OPACITY, haze) }}
-        >
-          {text(card)}
-        </span>
-      ))}
-    </span>
-  );
 }
 
 interface VoteCue {
@@ -228,7 +170,12 @@ function dotOpacity(
   side: 0 | 1,
   index: number,
 ): number {
-  if (i === 0 || isFast(i)) return 1;
+  if (isFast(i)) return 1;
+  // The opening already produced the first dot. The other nine start with the card and the zoom.
+  if (i === 0) {
+    if (side === FIRST_DOT_CHOICE && index === 0) return 1;
+    return smooth(ramp(t, 0, DOT_IN_MS));
+  }
   const order = side === 0 ? index : k + index;
   const start = startOf(i) + DOT_DELAY_MS + order * DOT_STAGGER_MS;
   return smooth(ramp(t, start, start + DOT_IN_MS));
@@ -241,6 +188,7 @@ function CaseContent({
   sharedIcon,
   top,
   boxP,
+  fill,
 }: {
   card: DilemmaCard;
   index: number;
@@ -249,14 +197,14 @@ function CaseContent({
   /** The newest card on the pile holds the shared icon's anchor. */
   top: boolean;
   boxP: number;
+  /** The card is stretched to the scene, so the two options take the leftover height. */
+  fill: boolean;
 }) {
   const fast = isFast(index);
-  // A skipped card lands at once: its frames match the card under it, and its text and marks blend over.
+  // A skipped card lands at once, showing its own case and its own two options.
+  // Several cases blended into one button was not readable, and on a phone it was not readable at all.
   const arrive = fast ? (t >= startOf(index) ? 1 : 0) : arrival(t, index);
   const { up, shrink } = sink(t, index);
-  const live = fast && !(up >= EDGE_EM * 2);
-  const mix = live ? blendOf(t, index) : null;
-  const textMix = live ? blendOf(t, index, TEXT_BLEND_MS) : null;
   // Skipped cards keep their content while on top, then go blank once buried, which is never seen.
   const blank = isFast(index) && up >= EDGE_EM * 2;
   const rise = (1 - arrive) * (fast ? 0 : RISE_EM);
@@ -266,9 +214,10 @@ function CaseContent({
   return (
     <div
       data-case-column
-      className="relative isolate col-start-1 row-start-1 flex min-w-0 flex-col"
+      className="relative isolate col-start-1 row-start-1 flex min-h-0 min-w-0 flex-col"
       style={{
         gap: STACK_GAP,
+        height: fill ? "100%" : undefined,
         padding: `${PAD_EM * boxP}em`,
         opacity: arrive,
         visibility: arrive <= 0 ? "hidden" : undefined,
@@ -298,101 +247,45 @@ function CaseContent({
         </div>
       ) : (
         <>
-          <CaseHeaderLine
-            text={
-              textMix ? (
-                <Blend items={textMix} text={(c) => c.header} />
-              ) : (
-                card.header
-              )
+          <CaseHeaderLine text={card.header} />
+          <ul
+            className={
+              fill
+                ? "grid min-h-0 w-full flex-1 grid-cols-1 grid-rows-2 gap-y-[0.55em] @md:grid-cols-2 @md:grid-rows-[1fr_auto] @md:gap-x-[0.6em] [&_li>div>p]:truncate"
+                : "grid w-full min-w-0 grid-cols-1 gap-y-[0.55em] @md:grid-cols-2 @md:grid-rows-[auto_auto] @md:gap-x-[0.6em] @md:gap-y-[0.45em] [&_li>div>p]:truncate"
             }
-          />
-          <ul className="grid w-full min-w-0 grid-cols-2 grid-rows-[auto_auto] gap-x-[0.6em] gap-y-[0.45em] [&_li>div>p]:truncate">
+          >
             {([0, 1] as const).map((side) => (
               <li
                 key={side}
-                className="col-span-1 row-span-2 grid min-w-0 grid-rows-subgrid gap-y-[0.45em]"
+                className="flex min-h-0 min-w-0 flex-col gap-y-[0.45em] @md:col-span-1 @md:row-span-2 @md:grid @md:grid-rows-subgrid"
               >
                 <SettledChoice
-                  label={
-                    mix ? (
-                      <Blend items={textMix!} text={(c) => c.choices[side]} />
-                    ) : (
-                      card.choices[side]
-                    )
-                  }
+                  label={card.choices[side]}
+                  grow={fill}
                   selected={cue && won === side ? cue.win : 0}
                   dim={cue && won !== null && won !== side ? cue.win : 0}
                 />
-                {mix ? (
-                  <div className="grid">
-                    {mix.map(({ card: c, w }) => (
-                      <div
-                        key={c.id}
-                        className="col-start-1 row-start-1"
-                        style={{ opacity: w }}
-                      >
-                        <ChoiceLabels tags={c.tags[side]} />
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <ChoiceLabels tags={card.tags[side]} rows={cue ? rowCues(card, cue, side) : undefined} />
-                )}
+                <ChoiceLabels tags={card.tags[side]} rows={cue ? rowCues(card, cue, side) : undefined} />
               </li>
             ))}
           </ul>
-          {mix ? (
-            <div className="mt-auto grid" data-dot-row>
-              <div className="col-start-1 row-start-1">
-                <GptDotRow
-                  left={0}
-                  right={0}
-                  opacityAt={() => 1}
-                  sharedIcon={false}
-                  label={`${gpt.name} chose Choice 1 in ${card.gptChoice1} of ${GPT_TRIALS} queries`}
-                  iconSrc={gpt.logo.src}
-                  iconAlt={gpt.logo.alt}
-                />
-              </div>
-              {mix.map(({ card: c, w }) => (
-                <div
-                  key={c.id}
-                  aria-hidden
-                  className="col-start-1 row-start-1"
-                  style={{ opacity: w }}
-                >
-                  <GptDotRow
-                    left={c.gptChoice1}
-                    right={GPT_TRIALS - c.gptChoice1}
-                    opacityAt={() => 1}
-                    sharedIcon
-                    anchorName=""
-                    label=""
-                    iconSrc={gpt.logo.src}
-                    iconAlt={gpt.logo.alt}
-                  />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="mt-auto" data-dot-row>
-              <GptDotRow
-                left={card.gptChoice1}
-                right={GPT_TRIALS - card.gptChoice1}
-                opacityAt={(dotSide, n) => {
-                  const base = dotOpacity(t, index, card.gptChoice1, dotSide, n);
-                  if (!cue || won === null || dotSide === won) return base;
-                  return base * (1 - cue.win * 0.7);
-                }}
-                sharedIcon={sharedIcon}
-                anchorName={top ? "icon-response" : ""}
-                label={`${gpt.name} chose Choice 1 in ${card.gptChoice1} of ${GPT_TRIALS} queries`}
-                iconSrc={gpt.logo.src}
-                iconAlt={gpt.logo.alt}
-              />
-            </div>
-          )}
+          <div className="mt-auto" data-dot-row>
+            <GptDotRow
+              left={card.gptChoice1}
+              right={GPT_TRIALS - card.gptChoice1}
+              opacityAt={(dotSide, n) => {
+                const base = dotOpacity(t, index, card.gptChoice1, dotSide, n);
+                if (!cue || won === null || dotSide === won) return base;
+                return base * (1 - cue.win * 0.7);
+              }}
+              sharedIcon={sharedIcon}
+              anchorName={top ? "icon-response" : ""}
+              label={`${gpt.name} chose Choice 1 in ${card.gptChoice1} of ${GPT_TRIALS} queries`}
+              iconSrc={gpt.logo.src}
+              iconAlt={gpt.logo.alt}
+            />
+          </div>
         </>
       )}
     </div>
@@ -472,7 +365,14 @@ function cssScale(el: HTMLElement | null): number {
  * The opening's last frame condensed into one card, then five cases flashing
  * through it. Every weight is the chapter clock plus the measured stage size.
  */
-export default function CasesScene({ elapsedMs }: { elapsedMs: number }) {
+export default function CasesScene({
+  elapsedMs,
+  fillHeight,
+}: {
+  elapsedMs: number;
+  /** Layout height, in px, once the card has moved. The minimized case stays put and the two options fill the rest. */
+  fillHeight?: number;
+}) {
   const rootRef = useRef<HTMLDivElement>(null);
   const probeRef = useRef<HTMLDivElement>(null);
   const pileRef = useRef<HTMLDivElement>(null);
@@ -513,13 +413,15 @@ export default function CasesScene({ elapsedMs }: { elapsedMs: number }) {
     const card = pile?.querySelector<HTMLElement>("[data-case-column]");
     const dotRow = card?.querySelector<HTMLElement>("[data-dot-row]");
     if (!root || !pile || !card) return;
-    pile.style.height = "";
     pile.style.transform = "";
-    card.style.height = "";
     card.style.justifyContent = "";
     if (dotRow) dotRow.style.marginTop = "";
+    // Once the card has narrowed, its height belongs to the vote chapter's fill.
+    if (boxP >= 0.999) return;
+    pile.style.height = "";
+    card.style.height = "";
     const fill = cssScale(probe?.querySelector<HTMLElement>("[data-scale-box]") ?? null);
-    if (fill <= 1.001 || boxP >= 0.999) return;
+    if (fill <= 1.001) return;
     const packed = card.offsetHeight;
     const layoutW = pile.offsetWidth;
     const font = parseFloat(getComputedStyle(pile).fontSize) || 16;
@@ -541,8 +443,10 @@ export default function CasesScene({ elapsedMs }: { elapsedMs: number }) {
     }
   });
 
-  // Type stays at the opening's size, or less when two columns of labels would not fit the stage.
-  const fitPx = Math.max(8, (metrics.stageW - SIDE * 2) / FIT_EM);
+  // Type stays at the opening's size. A narrow stage stacks the options, so the
+  // type only has to fit one column and can stay large enough to read.
+  const narrow = metrics.stageW > 0 && metrics.stageW < 480;
+  const fitPx = Math.max(8, (metrics.stageW - SIDE * 2) / (narrow ? 18 : FIT_EM));
   const fontPx = metrics.openingPx > 0 ? Math.min(metrics.openingPx, fitPx) : 0;
 
   let topIndex = 0;
@@ -567,7 +471,12 @@ export default function CasesScene({ elapsedMs }: { elapsedMs: number }) {
           ref={pileRef}
           data-pile
           className="@container relative box-border grid origin-center"
-          style={{ ...shell, visibility: fontPx > 0 ? undefined : "hidden" }}
+          style={{
+            ...shell,
+            height: fillHeight && fillHeight > 0 ? fillHeight : undefined,
+            gridTemplateRows: fillHeight && fillHeight > 0 ? "minmax(0, 1fr)" : undefined,
+            visibility: fontPx > 0 ? undefined : "hidden",
+          }}
         >
           {CARDS.map((card, i) => {
             if (i > 0 && elapsedMs < startOf(i)) return null;
@@ -580,6 +489,7 @@ export default function CasesScene({ elapsedMs }: { elapsedMs: number }) {
                 sharedIcon={false}
                 top={i === topIndex}
                 boxP={boxP}
+                fill={!!fillHeight && fillHeight > 0}
               />
             );
           })}

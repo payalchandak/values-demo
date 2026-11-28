@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import Donut, { DonutHole, HeroText, SegmentPaths, centerMarkSize, dominantValue, donutScene, measureText, percentText, useBox, useFontEpoch } from "../../components/Donut";
+import Donut, { DOMINANT_BAND, DominantValue, DonutHole, SegmentPaths, centerMarkSize, dominantValue, donutScene, measureText, percentText, useBox, useFontEpoch } from "../../components/Donut";
 import ProviderIcon from "../../components/ProviderIcon";
 import { VALUES, VALUE_ORDER } from "../../design";
 import type { Profile } from "../../study/types";
@@ -197,13 +197,13 @@ export default function ModelsAndPhysicians({
 
   const layout = W > 0 && H > 0 ? layoutGallery(W, H, models, physicians) : null;
 
-  // The held hero donut's frame: the same one the previous chapter measured. Its labels fade in
-  // place; its ring then shrinks and flies to its slot.
-  const heroH = Math.max(H - HERO_CHROME, 0);
+  // The held hero donut's frame: the same one the previous chapter measured. Its leading value fades
+  // in place; its ring then shrinks and flies to its slot.
   let flier = null;
-  if (layout && !landed && heroH > 0) {
+  if (layout && !landed && H > 0) {
     // Each held donut sits in the same column the previous chapter drew it in.
     const cellW = W / held.length;
+    const heroH = Math.max(H - HERO_CHROME - DOMINANT_BAND, 0);
     flier = held.map(({ model, index }, k) => {
       const scene = donutScene({ from: model.priorities, to: model.priorities, t: 0, mode: "hero", width: cellW, height: heroH });
       const slot = layout.models[index];
@@ -218,11 +218,13 @@ export default function ModelsAndPhysicians({
             <g transform={`translate(${scene.cx + dx} ${scene.cy + dy}) scale(${scale}) translate(${-scene.cx} ${-scene.cy})`}>
               <SegmentPaths scene={scene} />
             </g>
-            <HeroText scene={scene} opacity={labelFade} />
           </svg>
           <DonutHole cx={scene.cx} cy={scene.cy} rIn={scene.rIn} opacity={labelFade}>
             <ModelMark profile={model} size={centerMarkSize(scene.rIn)} />
           </DonutHole>
+          <div className="absolute inset-x-0" style={{ top: heroH, height: DOMINANT_BAND, opacity: labelFade }}>
+            <DominantValue priorities={model.priorities} />
+          </div>
           <div className="absolute inset-x-0 bottom-0 grid place-items-center" style={{ height: HERO_CHROME, opacity: labelFade }}>
             <ModelName profile={model} large />
           </div>

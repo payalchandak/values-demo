@@ -21,7 +21,8 @@ interface ProviderIconProps {
  *
  * The logo fills the badge box; official provider assets (e.g. OpenAI's
  * Blossom) already include generous built-in margins, which provides the
- * internal padding around the mark.
+ * internal padding around the mark. The artwork is drawn in black so a
+ * brand color never competes with the value colors.
  */
 export function ProviderIcon({ src, alt, size = 40, glyphScale = 1, fill = false }: ProviderIconProps) {
   return (
@@ -42,6 +43,7 @@ export function ProviderIcon({ src, alt, size = 40, glyphScale = 1, fill = false
           maxWidth: "none",
           flex: "none",
           objectFit: "contain",
+          filter: "brightness(0)",
         }}
       />
     </span>

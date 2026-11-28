@@ -1,8 +1,8 @@
 import type { Beat } from "../../types";
 
 /**
- * The opening's hold is the still beat. The card starts drawing on the first
- * frame of this chapter, so the dots are not left sitting.
+ * The opening ends on the first dot. From the first frame, the other nine
+ * responses, the white card, and the zoom all start together.
  */
 export const FRAME_MS = 0;
 /** The white card fades in and the group narrows. Gentle, so the middle does not snap. */
@@ -56,9 +56,10 @@ export const FAST_IN_MS = 260;
 export const SKIP_MS = (CASE_COUNT - 5) * FAST_STEP_MS;
 
 const box = FRAME_MS;
-const shrink = box + BOX_MS;
-/** The opening's case votes once the card has settled and its winning choice can lock in. */
-const vote = shrink + SHRINK_MS + 1100;
+/** The zoom starts with the card and the remaining dots, not after them. */
+const shrink = box;
+/** The opening's case votes once the card and the zoom have settled and its winning choice can lock in. */
+const vote = shrink + Math.max(BOX_MS, SHRINK_MS) + 1100;
 const case2 = vote + FLY_MS + 500;
 /** When the skip begins: after cases 2 and 3 have each been held. */
 export const SKIP_START = case2 + CASE_HOLD_MS * 2;
@@ -95,9 +96,9 @@ const settle = landAt(CASE_COUNT - 1) + 600;
 const end = settle + SETTLE_MS + END_HOLD_MS;
 
 /**
- *   frame   the opening's last frame; the card starts at once
- *   box     the white card draws around it
- *   shrink  the card moves up and shrinks; the four value names arrive below
+ *   frame   the opening's last frame, the first dot already in
+ *   box     the white card draws, the other nine dots fade in, and the zoom starts
+ *   shrink  same moment as the card: it moves up as the four value names arrive below
  *   vote    the opening's case votes: the winning choice locks in, then each value it
  *           judged lights and flies to its bar
  *   case2, case3  each case lands on the pile, is read, then votes the same way

@@ -2,8 +2,9 @@ import { useRef } from "react";
 import {
   DONUT_MUTED,
   FONT_STACK,
-  HeroText,
   SegmentPaths,
+  DOMINANT_BAND,
+  DominantValue,
   DonutHole,
   bendExtent,
   bendStrip,
@@ -63,7 +64,7 @@ const at = (name: string) => beatStart(morphBeats, name);
 /**
  * The vote chapter's four priority bars slide into one row and stack end
  * to end into a strip as long as the ring's circumference, the strip bends into
- * the ring, and names and percents fade in outside while the model mark lands
+ * the ring, and the leading value fades in under it while the model mark lands
  * in the hole. The last frame is the hero donut, drawn by the same functions
  * the hero uses, in the same frame.
  *
@@ -219,7 +220,6 @@ export default function Morph({
           </g>
         )}
 
-        <HeroText scene={scene} opacity={labelP} />
       </svg>
     );
     // The slot stays mounted for the whole morph so the stage icon can fly into
@@ -236,6 +236,9 @@ export default function Morph({
       <div ref={viewport} className="relative min-h-0 flex-1">
         {svg}
         {hole}
+      </div>
+      <div className="shrink-0" style={{ height: DOMINANT_BAND, opacity: labelP }}>
+        <DominantValue priorities={p} />
       </div>
       <div className="grid shrink-0 place-items-center" style={{ height: HERO_CHROME, opacity: labelP }}>
         <ModelName profile={profile} large />

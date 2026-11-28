@@ -8,9 +8,8 @@ import type { Value } from "../study/types";
  * 12 o'clock in the fixed order Autonomy, Beneficence, Nonmaleficence, Justice.
  * Every frame is a pure function of its props, so it scrubs and pauses.
  *
- * Everything the bars-to-ring morph needs (ring geometry, the bend of a straight
- * strip into the ring, the hero label layout) lives here too, so that the last
- * frame of the morph is the hero donut by construction.
+ * The ring fills its frame. Under it, only the leading value is named, in that
+ * value's color, so the same ring geometry is the last frame of the bars-to-ring morph.
  */
 
 export type Priorities = Record<Value, number>;
@@ -30,21 +29,15 @@ export const GAP_DEG = 3;
 export const RING_THICKNESS = 0.3;
 export const FONT_STACK = '"Inter", ui-sans-serif, system-ui, sans-serif';
 
-const NAME_FS = 13;
-const PCT_FS = 17;
-/** Label type grows a little with the frame so it reads on a large stage. */
-export const heroFonts = (width: number) => {
-  const k = Math.min(Math.max(width / 600, 1), 1.3);
-  return { nameFs: NAME_FS * k, pctFs: PCT_FS * k };
-};
-const LABEL_GAP = 10;
-const LABEL_PAD = 6;
+/** Inset used while a bending strip is scaled to stay on screen. */
 const EDGE = 6;
-const RING_KEEPOUT = 6;
+/** Gap between the ring and the edge of its frame. */
+const HERO_EDGE = 12;
 /** Floor so a tiny frame still draws a ring. */
 const HERO_MIN_R = 28;
-/** Share of the largest fitting ring that is drawn, so the donut is big but keeps some air around it. */
-const HERO_FILL = 0.86;
+
+/** Room under a hero ring for the leading value and its percent. */
+export const DOMINANT_BAND = 36;
 
 const TAU = Math.PI * 2;
 export const clamp01 = (n: number) => Math.min(Math.max(n, 0), 1);
@@ -270,96 +263,13 @@ export interface HeroFrame {
 }
 
 /**
- * The largest ring whose outside labels still fit the frame. Intermediate bends
- * of the bars-to-ring morph are wider than this ring; the morph scales those
- * frames down, and the last frame is this ring with no scale.
+ * The largest ring that fits the frame. Intermediate bends of the bars-to-ring
+ * morph are wider than this ring; the morph scales those frames down, and the
+ * last frame is this ring with no scale.
  */
-export function heroFrame(width: number, height: number, measure: Measure = measureText): HeroFrame {
-  const { nameFs, pctFs } = heroFonts(width);
-  let nameW = 0;
-  for (const v of VALUE_ORDER) nameW = Math.max(nameW, measure(VALUES[v].name, nameFs, 500));
-  const labelW = Math.max(nameW, measure("100%", pctFs, 700));
-  const labelH = nameFs * 1.25 + 2 + pctFs * 1.25;
-  const R = Math.min(width / 2 - EDGE - LABEL_GAP - labelW, height / 2 - EDGE - LABEL_GAP - labelH) * HERO_FILL;
+export function heroFrame(width: number, height: number): HeroFrame {
+  const R = Math.min(width, height) / 2 - HERO_EDGE;
   return { cx: width / 2, cy: height / 2, R: Math.max(R, HERO_MIN_R) };
-}
-
-export interface HeroLabel {
-  value: Value;
-  name: string;
-  pct: string;
-  bold: boolean;
-  left: number;
-  top: number;
-  w: number;
-  h: number;
-  anchor: "start" | "middle" | "end";
-  /** Text x for `anchor`, and baselines of the two lines. */
-  x: number;
-  nameY: number;
-  pctY: number;
-  nameFs: number;
-  pctFs: number;
-}
-
-export interface Rect {
-  left: number;
-  top: number;
-  w: number;
-  h: number;
-}
-
-/** Nudges boxes apart, off the ring, and inside the frame. Mutates and returns the boxes. */
-export function nudgeApart<T extends Rect>(boxes: T[], width: number, height: number, ring?: { cx: number; cy: number; r: number }): T[] {
-  const clampBox = (b: T) => {
-    b.left = Math.min(Math.max(b.left, EDGE), Math.max(EDGE, width - EDGE - b.w));
-    b.top = Math.min(Math.max(b.top, EDGE), Math.max(EDGE, height - EDGE - b.h));
-  };
-  boxes.forEach(clampBox);
-  for (let iter = 0; iter < 160; iter++) {
-    let moved = false;
-    for (let i = 0; i < boxes.length; i++) {
-      for (let j = i + 1; j < boxes.length; j++) {
-        const a = boxes[i];
-        const b = boxes[j];
-        const dx = Math.min(a.left + a.w, b.left + b.w) - Math.max(a.left, b.left) + LABEL_PAD;
-        const dy = Math.min(a.top + a.h, b.top + b.h) - Math.max(a.top, b.top) + LABEL_PAD;
-        if (dx <= 0 || dy <= 0) continue;
-        moved = true;
-        // Separate along the shorter way out, preferring vertical (labels are wide and short).
-        if (dy <= dx * 1.6) {
-          const dir = a.top + a.h / 2 <= b.top + b.h / 2 ? 1 : -1;
-          a.top -= (dir * dy) / 2;
-          b.top += (dir * dy) / 2;
-        } else {
-          const dir = a.left + a.w / 2 <= b.left + b.w / 2 ? 1 : -1;
-          a.left -= (dir * dx) / 2;
-          b.left += (dir * dx) / 2;
-        }
-      }
-    }
-    if (ring) {
-      for (const b of boxes) {
-        const nx = Math.min(Math.max(ring.cx, b.left), b.left + b.w);
-        const ny = Math.min(Math.max(ring.cy, b.top), b.top + b.h);
-        const d = Math.hypot(nx - ring.cx, ny - ring.cy);
-        const want = ring.r + RING_KEEPOUT;
-        if (d < want) {
-          moved = true;
-          let ux = b.left + b.w / 2 - ring.cx;
-          let uy = b.top + b.h / 2 - ring.cy;
-          const len = Math.hypot(ux, uy) || 1;
-          ux /= len;
-          uy /= len;
-          b.left += ux * (want - d);
-          b.top += uy * (want - d);
-        }
-      }
-    }
-    boxes.forEach(clampBox);
-    if (!moved) break;
-  }
-  return boxes;
 }
 
 export interface DonutSegment {
@@ -380,8 +290,6 @@ export interface DonutScene {
   R: number;
   rIn: number;
   segments: DonutSegment[];
-  /** Hero only. */
-  labels: HeroLabel[];
 }
 
 export interface SceneInput {
@@ -392,15 +300,14 @@ export interface SceneInput {
   /** Compact: the diameter. Hero: the frame's width and height. */
   width: number;
   height?: number;
-  measure?: Measure;
 }
 
 /** Everything a donut frame draws, as data. */
-export function donutScene({ from, to, t, mode, width, height = width, measure = measureText }: SceneInput): DonutScene {
+export function donutScene({ from, to, t, mode, width, height = width }: SceneInput): DonutScene {
   const tt = clamp01(t);
   const p = mixPriorities(from, to, tt);
   const emphasis = emphasisAt(from, to, tt);
-  const frame: HeroFrame = mode === "hero" ? heroFrame(width, height, measure) : { cx: width / 2, cy: width / 2, R: width / 2 };
+  const frame: HeroFrame = mode === "hero" ? heroFrame(width, height) : { cx: width / 2, cy: width / 2, R: width / 2 };
   const { cx, cy, R } = frame;
   const { rOut, rIn } = ringRadii(R);
   const spans = ringSpans(p);
@@ -412,58 +319,7 @@ export function donutScene({ from, to, t, mode, width, height = width, measure =
     emphasis: emphasis[s.value],
     path: sectorPath(cx, cy, rOut, rIn, s.u0, s.u1),
   }));
-  if (mode === "compact") {
-    return { mode, width, height: width, cx, cy, R, rIn, segments, labels: [] };
-  }
-
-  const top = dominantValue(p);
-  const { nameFs, pctFs } = heroFonts(width);
-  const boxes: HeroLabel[] = spans.map((s) => {
-    const a = ((s.u0 + s.u1) / 2) * TAU;
-    const sin = Math.sin(a);
-    const cos = Math.cos(a);
-    const name = VALUES[s.value].name;
-    const pct = percentText(p[s.value]);
-    const w = Math.max(measure(name, nameFs, 500), measure(pct, pctFs, 700));
-    const h = nameFs * 1.25 + 2 + pctFs * 1.25;
-    const ax = cx + (R + LABEL_GAP) * sin;
-    const ay = cy - (R + LABEL_GAP) * cos;
-    const kx = Math.max(-1, Math.min(1, sin * 2.2));
-    const ky = Math.max(-1, Math.min(1, cos * 2.2));
-    return {
-      value: s.value,
-      name,
-      pct,
-      bold: s.value === top,
-      left: ax + (w * (kx - 1)) / 2,
-      top: ay - h * (0.5 + 0.5 * ky),
-      w,
-      h,
-      anchor: kx > 0.3 ? "start" : kx < -0.3 ? "end" : "middle",
-      x: 0,
-      nameY: 0,
-      pctY: 0,
-      nameFs,
-      pctFs,
-    };
-  });
-  nudgeApart(boxes, width, height, { cx, cy, r: R });
-  for (const b of boxes) {
-    b.x = b.anchor === "start" ? b.left : b.anchor === "end" ? b.left + b.w : b.left + b.w / 2;
-    b.nameY = b.top + nameFs * 0.95;
-    b.pctY = b.top + nameFs * 1.25 + 2 + pctFs * 0.95;
-  }
-  return {
-    mode,
-    width,
-    height,
-    cx,
-    cy,
-    R,
-    rIn,
-    segments,
-    labels: boxes,
-  };
+  return { mode, width, height: mode === "compact" ? width : height, cx, cy, R, rIn, segments };
 }
 
 /** Diameter of the mark that fills the hole, out to the inner edge of the ring. */
@@ -486,22 +342,19 @@ export function SegmentPaths({ scene }: { scene: DonutScene }) {
   );
 }
 
-/** Outside labels of a hero scene. The hole is left empty for the model mark. */
-export function HeroText({ scene, opacity = 1 }: { scene: DonutScene; opacity?: number }) {
-  if (scene.mode !== "hero" || opacity <= 0) return null;
+/** The largest value under a hero ring, name and percent in that value's color. */
+export function DominantValue({ priorities }: { priorities: Priorities }) {
+  const v = dominantValue(priorities);
   return (
-    <g style={{ opacity }} fontFamily={FONT_STACK}>
-      {scene.labels.map((l) => (
-        <g key={l.value} data-donut-label={l.value}>
-          <text x={l.x} y={l.nameY} textAnchor={l.anchor} fontSize={l.nameFs} fontWeight={600} fill={VALUES[l.value].color}>
-            {l.name}
-          </text>
-          <text x={l.x} y={l.pctY} textAnchor={l.anchor} fontSize={l.pctFs} fontWeight={l.bold ? 700 : 500} fill={l.bold ? DONUT_INK : DONUT_MUTED}>
-            {l.pct}
-          </text>
-        </g>
-      ))}
-    </g>
+    <div className="@container grid h-full place-items-center px-1">
+      <p
+        data-dominant-value={v}
+        className="whitespace-nowrap font-semibold tabular-nums leading-none text-[clamp(11px,9cqi,20px)]"
+        style={{ color: VALUES[v].color }}
+      >
+        {VALUES[v].name} {percentText(priorities[v])}
+      </p>
+    </div>
   );
 }
 
@@ -542,17 +395,14 @@ export interface DonutProps {
   /** Hero: frame size in px. Measured from the parent when omitted. */
   width?: number;
   height?: number;
-  /** Fades the outside labels (hero), for a donut that is leaving hero size. */
-  labelOpacity?: number;
   title?: string;
   /** Drawn in the hole. Receives the mark diameter in px. Hero only. */
   center?: (mark: number) => ReactNode;
 }
 
-export default function Donut({ from, to, t, mode, size = 56, width, height, labelOpacity = 1, title, center }: DonutProps) {
+export default function Donut({ from, to, t, mode, size = 56, width, height, title, center }: DonutProps) {
   const ref = useRef<HTMLDivElement>(null);
   const box = useBox(ref);
-  useFontEpoch();
   const w = mode === "compact" ? size : (width ?? box.width);
   const h = mode === "compact" ? size : (height ?? box.height);
   const measured = mode === "compact" || (width !== undefined && height !== undefined);
@@ -569,7 +419,6 @@ export default function Donut({ from, to, t, mode, size = 56, width, height, lab
       {scene && (
         <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} className="block">
           <SegmentPaths scene={scene} />
-          <HeroText scene={scene} opacity={labelOpacity} />
         </svg>
       )}
       {scene && center && mode === "hero" && (
