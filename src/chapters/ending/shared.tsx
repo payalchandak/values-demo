@@ -2,9 +2,44 @@ import { useLayoutEffect, useState, type RefObject } from "react";
 import { motion } from "framer-motion";
 import { openingFrame } from "../../data/demoData";
 import ProviderIcon from "../../components/ProviderIcon";
+import { measureText } from "../../components/Donut";
 import type { Profile } from "../../study/types";
 import { heroGlyphScale, modelLogo } from "./icons";
 import { paperName } from "./profiles";
+
+/** Line height of a hero name, matching `nameFontSize`. */
+export const NAME_LEADING = 1.08;
+const NAME_WEIGHT = 600;
+const NAME_PAD = 16;
+
+/** Largest font whose wrapped lines fit the box under the ring. */
+export function nameFontSize(text: string, width: number, height: number): number {
+  const maxWidth = width - NAME_PAD;
+  if (!(maxWidth >= 8) || !(height >= 8)) return 0;
+  const fits = (fontSize: number) => {
+    const words = text.split(" ");
+    const lines: string[] = [];
+    let line = "";
+    for (const word of words) {
+      const next = line ? `${line} ${word}` : word;
+      if (line && measureText(next, fontSize, NAME_WEIGHT) > maxWidth) {
+        lines.push(line);
+        line = word;
+      } else line = next;
+    }
+    if (line) lines.push(line);
+    const widest = Math.max(0, ...lines.map((l) => measureText(l, fontSize, NAME_WEIGHT)));
+    return widest <= maxWidth && lines.length * fontSize * NAME_LEADING <= height;
+  };
+  let lo = 0;
+  let hi = height / NAME_LEADING;
+  for (let i = 0; i < 14; i++) {
+    const mid = (lo + hi) / 2;
+    if (fits(mid)) lo = mid;
+    else hi = mid;
+  }
+  return lo;
+}
 
 export const SPRING = { type: "spring", stiffness: 780, damping: 46, mass: 0.55 } as const;
 
@@ -66,16 +101,18 @@ export function ModelMark({
   return <ProviderIcon src={logo.src} alt={logo.alt} size={size} glyphScale={heroGlyphScale(profile.key)} />;
 }
 
-/** Table 8 name under a hero donut. Large names fill the column and wrap. */
-export function ModelName({ profile, large = false }: { profile: Profile; large?: boolean }) {
+/** Table 8 name under a hero donut. `size` is the largest font the leftover band allows. */
+export function ModelName({ profile, large = false, size = 0 }: { profile: Profile; large?: boolean; size?: number }) {
   if (!large) {
     return <span className="text-sm font-semibold text-[#1B2433]">{paperName(profile)}</span>;
   }
+  if (size < 1) return null;
   return (
-    <span className="@container block w-full px-2">
-      <span className="block text-balance text-center font-semibold leading-[1.08] tracking-tight text-[#1B2433] text-[clamp(3.5rem,16cqi,4.5rem)]">
-        {paperName(profile)}
-      </span>
+    <span
+      className="block w-full px-2 text-center font-semibold tracking-tight text-[#1B2433]"
+      style={{ fontSize: size, lineHeight: NAME_LEADING }}
+    >
+      {paperName(profile)}
     </span>
   );
 }

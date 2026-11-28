@@ -1,11 +1,18 @@
 import { useRef } from "react";
-import Donut, { useBox } from "../../components/Donut";
+import Donut, { useBox, useFontEpoch } from "../../components/Donut";
 import type { Profile } from "../../study/types";
 import { individualState, ramp } from "./beats";
-import { EndingHeader, ModelMark, ModelName } from "./shared";
+import { EndingHeader, ModelMark, ModelName, nameFontSize } from "./shared";
+import { paperName } from "./profiles";
 
-/** Height of the name under the donut: two lines of the hero name. The morph lays out identically. */
-export const HERO_CHROME = 168;
+/**
+ * The ring takes the largest square that fits the cell. The name gets whatever
+ * height is left under that square, and no more. The morph uses the same split.
+ */
+export function heroSplit(width: number, height: number): { donutH: number; nameH: number } {
+  const donutH = Math.min(Math.max(width, 0), Math.max(height, 0));
+  return { donutH, nameH: Math.max(0, height - donutH) };
+}
 
 /** Cell `i` of `count` equal columns across a frame of this width (count may be fractional while a column slides in). */
 export const heldCell = (width: number, count: number, i: number) => ({ left: (i * width) / count, width: width / count });
@@ -28,6 +35,7 @@ export default function IndividualModels({
   /** Key of the model whose icon the stage draws (leaves a slot instead). */
   sharedIconFor?: string;
 }) {
+  useFontEpoch();
   const body = useRef<HTMLDivElement>(null);
   const { width: W, height: H } = useBox(body);
   const state = individualState(elapsedMs);
@@ -47,7 +55,9 @@ export default function IndividualModels({
             const prev = models[Math.max(i - 1, 0)];
             const opacity = isNew ? ramp(state.t, 0, 0.25) : 1;
             const from = isNew ? prev.priorities : model.priorities;
-            const donutH = Math.max(H - HERO_CHROME, 0);
+            const { donutH, nameH } = heroSplit(cell.width, H);
+            const shown = models.slice(0, state.to + 1);
+            const nameSize = Math.min(...shown.map((m) => nameFontSize(paperName(m), cell.width, nameH)));
             return (
               <div
                 key={model.key}
@@ -64,8 +74,8 @@ export default function IndividualModels({
                   height={donutH}
                   center={(mark) => <ModelMark profile={model} size={mark} slot={model.key === sharedIconFor} />}
                 />
-                <div className="grid shrink-0 place-items-center" style={{ height: HERO_CHROME }}>
-                  <ModelName profile={model} large />
+                <div className="grid shrink-0 content-start" style={{ height: nameH }}>
+                  <ModelName profile={model} large size={nameSize} />
                 </div>
               </div>
             );

@@ -5,7 +5,7 @@ import Morph, { restingRowYs } from "../../stage/Morph";
 import { MORPH_HANDOFF_MS } from "../../stage/morphBeats";
 import type { Profile, Tag, Value } from "../../study/types";
 import { beatStart } from "../../types";
-import { HERO_CHROME } from "../ending/IndividualModels";
+import { heroSplit } from "../ending/IndividualModels";
 import { easeInOut } from "../ending/shared";
 import CasesScene, { CARDS, PAD_EM, pileWidthPx } from "../cases/CasesScene";
 import {
@@ -311,7 +311,7 @@ interface ValueRows {
 function valueRows(layout: Layout, placement: Placement, barsBox: Box, regroup: number): ValueRows | null {
   if (!placement.side) return null;
   const pitch = placement.visualH / VALUE_ORDER.length;
-  const home = restingRowYs(layout.zone.w, Math.max(0, layout.zone.h - HERO_CHROME));
+  const home = restingRowYs(layout.zone.w, heroSplit(layout.zone.w, layout.zone.h).donutH);
   const scene = VALUE_ORDER.map((_, i) => {
     const along = placement.centre.y + (i - 1.5) * pitch;
     return lerp(along, layout.zone.top + home[i], regroup);

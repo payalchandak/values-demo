@@ -18,8 +18,9 @@ import {
   useBox,
   useFontEpoch,
 } from "../components/Donut";
-import { HERO_CHROME } from "../chapters/ending/IndividualModels";
-import { easeInOut, ModelMark, ModelName } from "../chapters/ending/shared";
+import { heroSplit } from "../chapters/ending/IndividualModels";
+import { paperName } from "../chapters/ending/profiles";
+import { easeInOut, ModelMark, ModelName, nameFontSize } from "../chapters/ending/shared";
 import { NEUTRAL, VALUES, VALUE_ORDER } from "../design";
 import type { Profile, Value } from "../study/types";
 import { beatStart } from "../types";
@@ -107,8 +108,10 @@ export default function Morph({
 }) {
   useFontEpoch();
   const t = Math.max(0, elapsedMs);
-  const viewport = useRef<HTMLDivElement>(null);
-  const { width: W, height: H } = useBox(viewport);
+  const outer = useRef<HTMLDivElement>(null);
+  const { width: W, height: fullH } = useBox(outer);
+  const { donutH, nameH } = chrome ? heroSplit(W, fullH) : { donutH: fullH, nameH: 0 };
+  const H = donutH;
 
   const p = profile.priorities;
   const enter = clamp01(t / MORPH_HANDOFF_MS);
@@ -238,17 +241,15 @@ export default function Morph({
   }
 
   return (
-    <div className="flex h-full w-full flex-col">
-      <div ref={viewport} className="relative min-h-0 flex-1">
+    <div ref={outer} className="flex h-full w-full flex-col">
+      <div className="relative w-full" style={{ height: H }}>
         {svg}
         {hole}
       </div>
-      {chrome && (
-        <>
-          <div className="grid shrink-0 place-items-center" style={{ height: HERO_CHROME, opacity: labelP }}>
-            <ModelName profile={profile} large />
-          </div>
-        </>
+      {chrome && nameH > 0 && (
+        <div className="grid shrink-0 content-start" style={{ height: nameH, opacity: labelP }}>
+          <ModelName profile={profile} large size={nameFontSize(paperName(profile), W, nameH)} />
+        </div>
       )}
     </div>
   );

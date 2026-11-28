@@ -1,11 +1,11 @@
 import { useRef, useState } from "react";
-import Donut, { DonutHole, SegmentPaths, centerMarkSize, donutScene, percentText, useBox } from "../../components/Donut";
+import Donut, { DonutHole, SegmentPaths, centerMarkSize, donutScene, percentText, useBox, useFontEpoch } from "../../components/Donut";
 import { NEUTRAL, VALUES, VALUE_ORDER } from "../../design";
 import type { Profile } from "../../study/types";
 import { GALLERY_STARTS, GALLERY_TIMING, easeInOut, itemIn, ramp } from "./beats";
-import { HERO_CHROME } from "./IndividualModels";
-import { assertIndividualPhysicians } from "./profiles";
-import { EndingHeader, ModelMark, ModelName } from "./shared";
+import { heroSplit } from "./IndividualModels";
+import { assertIndividualPhysicians, paperName } from "./profiles";
+import { EndingHeader, ModelMark, ModelName, nameFontSize } from "./shared";
 
 export const CLOSING_QUESTION = "Does your model have the same values as your doctor?";
 export const MODELS_CAPTION = "Models";
@@ -31,8 +31,10 @@ const MAX_GAP = 28;
 const ROW_GAP = 14;
 /** Name under a model ring. Doctors have nothing under the ring. */
 const MODEL_BELOW = 22;
-/** Same band the stage headline uses, so these headings take its place. */
-const TITLE_BAND = "4.5rem";
+/** Room for a title at the same size as the model names (`ModelName` large). */
+const TITLE_BAND = "5.2rem";
+const TITLE_CLASS =
+  "block text-balance text-center font-semibold leading-[1.08] tracking-tight text-[#1B2433] text-[clamp(1.75rem,11cqi,4.5rem)]";
 /** Inset of each column from the frame edge. */
 const PAD_X = 4;
 /** Width reserved for the rule and the air on either side of it. */
@@ -195,6 +197,7 @@ export default function ModelsAndPhysicians({
   const landed = e >= T.flyMs;
   const labelFade = 1 - ramp(e, 0, T.flyLabelFadeMs);
 
+  useFontEpoch();
   const layout = W > 0 && H > 0 ? layoutGallery(W, H, models, physicians) : null;
 
   // The held hero donut's frame: the same one the previous chapter measured. Its name fades
@@ -203,7 +206,8 @@ export default function ModelsAndPhysicians({
   if (layout && !landed && H > 0) {
     // Each held donut sits in the same column the previous chapter drew it in.
     const cellW = W / held.length;
-    const heroH = Math.max(H - HERO_CHROME, 0);
+    const { donutH: heroH, nameH } = heroSplit(cellW, H);
+    const nameSize = Math.min(...held.map(({ model }) => nameFontSize(paperName(model), cellW, nameH)));
     flier = held.map(({ model, index }, k) => {
       const scene = donutScene({ from: model.priorities, to: model.priorities, t: 0, mode: "hero", width: cellW, height: heroH });
       const slot = layout.models[index];
@@ -222,8 +226,8 @@ export default function ModelsAndPhysicians({
           <DonutHole cx={scene.cx + dx} cy={scene.cy + dy} rIn={scene.rIn * scale}>
             <ModelMark profile={model} size={centerMarkSize(scene.rIn * scale)} />
           </DonutHole>
-          <div className="absolute inset-x-0 bottom-0 grid place-items-center" style={{ height: HERO_CHROME, opacity: labelFade }}>
-            <ModelName profile={model} large />
+          <div className="absolute inset-x-0 bottom-0 grid content-start" style={{ height: nameH, opacity: labelFade }}>
+            <ModelName profile={model} large size={nameSize} />
           </div>
         </div>
       );
@@ -276,17 +280,11 @@ export default function ModelsAndPhysicians({
         style={{ minHeight: TITLE_BAND, opacity: rowsOpacity }}
         aria-hidden={q > 0.5}
       >
-        <h2
-          className="text-center text-xl font-semibold leading-none tracking-tight text-[#1B2433] sm:text-2xl md:text-3xl"
-          style={{ opacity: headings }}
-        >
-          {MODELS_CAPTION}
+        <h2 className="@container" style={{ opacity: headings }}>
+          <span className={TITLE_CLASS}>{MODELS_CAPTION}</span>
         </h2>
-        <h2
-          className="text-center text-xl font-semibold leading-none tracking-tight text-[#1B2433] sm:text-2xl md:text-3xl"
-          style={{ opacity: headings }}
-        >
-          {PHYSICIANS_CAPTION}
+        <h2 className="@container" style={{ opacity: headings }}>
+          <span className={TITLE_CLASS}>{PHYSICIANS_CAPTION}</span>
         </h2>
         <div aria-hidden className="absolute inset-y-0 left-1/2 w-px" style={{ background: NEUTRAL.axis, opacity: headings }} />
       </div>
