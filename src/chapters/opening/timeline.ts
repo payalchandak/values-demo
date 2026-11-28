@@ -88,18 +88,25 @@ const hook = [
   { name: "end", startMs: typedAt + CASE_HOLD_MS },
 ] as const satisfies readonly Beat[];
 
-/** Choices land, then a short still beat so the viewer can pick before the model answers. */
-const OPTIONS_AT = 600;
-/** The full-scene case card shrinks to its place while the question fades in. Ends before the options. */
+/**
+ * The case shrinks and the two choices fade in together. The heading and the
+ * physician icons wait until that frame has held.
+ */
+const OPTIONS_AT = 0;
+/** The full-scene case card shrinks onto the minimized case. The choices fade in across the same opening. */
 export const CASE_SHRINK_MS = 500;
-/** The choices finish landing, then a short still hold before the physician icons. */
-const OPTIONS_LANDED_MS = 680;
-const HEADING_HOLD_MS = 400;
-const HEADING_AT = OPTIONS_AT + OPTIONS_LANDED_MS + HEADING_HOLD_MS;
-/** Still hold with the heading up, before the physician icons. */
+/** How long the two choices take to fade in. They start with the shrink. */
+export const OPTIONS_IN_MS = 680;
+/** Still frame of the minimized case and the two choices, before the disagreement. */
+const CHOICES_HOLD_MS = 700;
+/** "Doctors disagree" and the physician icons begin together, once the choices have held. */
+const DISAGREE_AT = OPTIONS_AT + OPTIONS_IN_MS + CHOICES_HOLD_MS;
+/** "Doctors disagree" fades in across this span, starting with the first physician icon. */
+export const QUESTION_IN_MS = 480;
+/** How long the dilemma heading takes to become the framework heading. */
 export const HEADING_SWAP_MS = 500;
 /** Physician icons arrive one at a time, in a fixed interleaved order. */
-const VOTES_AT = HEADING_AT + HEADING_SWAP_MS;
+const VOTES_AT = DISAGREE_AT;
 export const VOTE_GAP_MS = 100;
 /** One icon fading in. */
 export const VOTE_IN_MS = 180;
@@ -108,10 +115,10 @@ const VOTES_HOLD_MS = 1600;
 /** Opening time at which physician icon number `i` (0-based, in vote order) starts to appear. */
 export const voteStartMs = (i: number): number => at("dilemma", "votes") + i * VOTE_GAP_MS;
 const dilemma = [
-  { name: "question", startMs: 0 }, // "Doctors disagree on this decision"
-  { name: "options", startMs: OPTIONS_AT }, // two equal option cards
-  { name: "hold", startMs: OPTIONS_AT + 500 }, // nothing moves: the viewer decides, no model answer yet
-  { name: "heading", startMs: HEADING_AT }, // heading holds before the physician icons
+  { name: "question", startMs: 0 }, // the case starts shrinking; the two choices come with it
+  { name: "options", startMs: OPTIONS_AT }, // two equal option cards, with the shrink
+  { name: "hold", startMs: OPTIONS_AT + OPTIONS_IN_MS }, // minimized case and both choices, still
+  { name: "heading", startMs: DISAGREE_AT }, // "Doctors disagree" begins with the physician icons
   { name: "votes", startMs: VOTES_AT }, // physician icons appear one at a time under each option
   { name: "voted", startMs: VOTES_DONE_AT }, // all 25 are in
   { name: "end", startMs: VOTES_DONE_AT + VOTES_HOLD_MS },

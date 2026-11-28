@@ -25,7 +25,7 @@ import { CHARCOAL, CHARCOAL_FAINT } from "./charcoal";
 import { ROW_VARS } from "./rowMetrics";
 import { valueSteps } from "./valueSteps";
 import { triggerWords } from "./valueTriggers";
-import { CASE_SHRINK_MS, COLLAPSE_MS, OPENING_BEATS, HEADING_SWAP_MS, OFFSETS, PILL_ENTER_MS, at, caseCharsAt, caseInkOpacity, modelHandoff, MODEL_HANDOFF_MS, ramp, caseSettle, visibility, voteEnter, votesOut } from "./timeline";
+import { CASE_SHRINK_MS, COLLAPSE_MS, OPENING_BEATS, HEADING_SWAP_MS, OFFSETS, OPTIONS_IN_MS, PILL_ENTER_MS, QUESTION_IN_MS, at, caseCharsAt, caseInkOpacity, modelHandoff, MODEL_HANDOFF_MS, ramp, caseSettle, visibility, voteEnter, votesOut } from "./timeline";
 
 /* -------------------------------------------------------------------------- */
 /*  Copy                                                                       */
@@ -177,9 +177,6 @@ function measureHero(sceneW: number, sceneH: number, fs: number, lineProbe: HTML
  * switches to the focused vignette layout (see Vignette.tsx).
  */
 const MIN_READABLE_PX = 12;
-
-/** The two choices fade in and the case eases up to make room. */
-const OPTIONS_IN_MS = 680;
 
 /** Gap between stacked blocks. The heading clip folds one of these into itself. */
 const STACK_GAP = "0.9em";
@@ -1135,9 +1132,10 @@ const SceneBody = memo(function SceneBody({
   // The heading slot holds the question, then the framework heading. A value's name
   // and definition take that same slot, then the heading returns. The model chapter clears it.
   const inHook = t < dilemmaStart;
-  // The question fades in as the full-scene case card shrinks into its place.
-  // It starts once the card has cleared its slot, and lands with it.
-  const questionIn = ease(ramp(t, dilemmaStart + CASE_SHRINK_MS * 0.35, dilemmaStart + CASE_SHRINK_MS));
+  // The case shrinks into its place with the two choices. "Doctors disagree"
+  // waits, then fades in with the first physician icons.
+  const disagreeAt = at("dilemma", "heading");
+  const questionIn = ease(ramp(t, disagreeAt, disagreeAt + QUESTION_IN_MS));
   const headingClinical = ease(ramp(t, FRAMEWORK_AT, FRAMEWORK_AT + HEADING_SWAP_MS));
   // The heading leaves and the case tucks to its header together, while the response arrives below the options.
   const handoff = modelHandoff(t - ask);
