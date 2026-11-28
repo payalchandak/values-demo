@@ -8,7 +8,7 @@ import { decisionDotEnter, OFFSETS } from "./timeline";
 
 /**
  * GPT's ten decisions as one dot row under the choices. The first dot is
- * already beside the mark; the other nine land one per spin.
+ * already beside the mark; the other nine land as the mark turns through them.
  */
 
 /** Same slot as the opening's mark: 36px at the base size, scaled with the scene. */
@@ -119,7 +119,7 @@ export default function DecisionBoard({ t, sharedIcon }: { t: number; sharedIcon
   const rightIdx = indices(1);
 
   // Dots sit on the side each query chose, in run order. The first is already beside the mark;
-  // each later one lands as the mark finishes a spin.
+  // each later one lands as the mark finishes that query's turn.
   const opacityAt = (side: 0 | 1, index: number) => {
     const original = (side === 0 ? leftIdx : rightIdx)[index];
     if (original === undefined || original === 0) return 1;

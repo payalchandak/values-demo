@@ -133,8 +133,7 @@ const HALF_ROW = "1.125em";
  * "Thinking…"; then the answer types out and its recommendation is picked out.
  * The first decision dot rises beside the mark. The answer then fades in
  * place, and only the empty slot closes, leaving that dot. The rest arrive
- * later, with the other model rows,
- * once the case has tucked. Highlight timing matches `ModelResponse`.
+ * in one cascade once that slot is gone. Highlight timing matches `ModelResponse`.
  * Everything is in `em`, so it scales with the scene.
  */
 export default function OpeningResponse({

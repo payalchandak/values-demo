@@ -134,7 +134,7 @@ const EXTRACT_AT = HIGHLIGHT_AT + 1700;
 const EXTRACTED_AT = EXTRACT_AT + 1000;
 /**
  * The excerpted query's dot rises beside the mark, holds, and then the answer
- * shrinks away. The other nine arrive later, with the model rows.
+ * shrinks away. The other nine follow in one cascade, once that slot is gone.
  */
 const FIRST_DOT_MS = 400;
 const FIRST_DOT_HOLD_MS = 240;
@@ -163,7 +163,7 @@ const FIRST_SPIN_DEG = 720;
 /** Rotation of the provider mark in degrees at chapter-local time `e`. The thinking turn ends upright. */
 export function markSpinDeg(e: number): number {
   let deg = ramp(e, THINK_AT, REVEAL_AT) * FIRST_SPIN_DEG;
-  for (const spin of REPEAT_SPINS) deg += ramp(e, spin.start, spin.end) * 360;
+  for (const spin of REPEAT_SPINS) deg += spinProgress(ramp(e, spin.start, spin.end), spin.ease) * 360;
   return deg;
 }
 
@@ -194,21 +194,24 @@ export function modelHandoff(elapsedMs: number): {
 }
 
 /**
- * After the first dot lands and the answer collapses, GPT's other decisions arrive. These durations are local to this feature:
- * design/motion.ts is deliberately too short for them. Chapter-local ms.
- * TODO: tune after visual review (every value here).
+ * After the answer's slot has closed, the other nine decisions arrive as one
+ * cascade: the mark turns without stopping, and a dot lands at the end of
+ * each turn. The row is on screen only long enough to read, then the card draws.
+ * Chapter-local ms.
  */
-/** Rest after the answer collapses, before the spins start. TODO: tune after visual review */
-export const SPINS_DELAY_MS = 500;
-/** One dot fading in as its spin ends. TODO: tune after visual review */
-export const MODEL_ROW_IN_MS = 160;
-/** Each remaining query is one full turn of the mark. The first few are slower, the rest quick. TODO: tune after visual review */
-const REPEAT_SLOW_SPINS = 3;
-const REPEAT_SLOW_MS = 650;
-const REPEAT_FAST_MS = 380;
-const REPEAT_GAP_MS = 60;
-/** GPT's ten decisions held for reading. TODO: tune after visual review */
-export const DECISIONS_HOLD_MS = 2400;
+/** Breath after the slot closes, before the mark turns again. */
+export const SPINS_DELAY_MS = 80;
+/** A dot fades in across the end of its turn, overlapping the next one. */
+export const MODEL_ROW_IN_MS = 200;
+/** One turn at the cascade's cruising speed. Back to back, so the mark never stops between dots. */
+const REPEAT_TURN_MS = 150;
+/**
+ * The first turn eases in from rest and the last eases out to a stop.
+ * Twice the cruise turn, so each joins that speed instead of jerking.
+ */
+const REPEAT_EASE_MS = REPEAT_TURN_MS * 2;
+/** The finished row, then the card. Long enough to see every dot, not a hold. */
+export const DECISIONS_HOLD_MS = 280;
 /**
  * Physician icons fade, then the slot they held eases to the value labels.
  * The slot does not collapse, so the heading, the case and the choices stay
@@ -224,18 +227,33 @@ export const CASE_SETTLE_MS = 600;
 
 const MODELS_AT = COLLAPSE_AT + COLLAPSE_MS + SPINS_DELAY_MS;
 
-/** Chapter-local start and end of the spin behind query `n` (1 = the second query). */
-const REPEAT_SPINS: readonly { start: number; end: number }[] = (() => {
-  const out: { start: number; end: number }[] = [];
-  let at = MODELS_AT;
-  for (let n = 1; n < SHOWN_CHOICES.length; n++) {
-    const dur = n <= REPEAT_SLOW_SPINS ? REPEAT_SLOW_MS : REPEAT_FAST_MS;
-    out.push({ start: at, end: at + dur });
-    at += dur + REPEAT_GAP_MS;
+/** How a turn moves: cruise, ease in from rest, or ease out to a stop. */
+type SpinEase = "cruise" | "in" | "out";
+
+/** 0..1 progress of a turn. Ease-in and ease-out meet the cruise speed at the join. */
+function spinProgress(x: number, ease: SpinEase): number {
+  if (ease === "in") return x * x;
+  if (ease === "out") return 1 - (1 - x) ** 2;
+  return x;
+}
+
+/** Chapter-local start and end of the turn behind query `n` (1 = the second query). */
+const REPEAT_SPINS: readonly { start: number; end: number; ease: SpinEase }[] = (() => {
+  const out: { start: number; end: number; ease: SpinEase }[] = [];
+  const remaining = SHOWN_CHOICES.length - 1;
+  let atMs = MODELS_AT;
+  for (let n = 0; n < remaining; n++) {
+    const ease: SpinEase = n === 0 ? "in" : n === remaining - 1 ? "out" : "cruise";
+    const dur = ease === "cruise" ? REPEAT_TURN_MS : REPEAT_EASE_MS;
+    out.push({ start: atMs, end: atMs + dur, ease });
+    atMs += dur;
   }
   return out;
 })();
-const LAST_DOT_AT = REPEAT_SPINS[REPEAT_SPINS.length - 1].end + MODEL_ROW_IN_MS;
+const lastSpin = REPEAT_SPINS[REPEAT_SPINS.length - 1];
+if (!lastSpin) throw new Error("timeline: GPT has no further queries to show");
+/** The last dot is fully in as its turn stops. */
+const LAST_DOT_AT = lastSpin.end;
 
 const model = [
   { name: "ask", startMs: 0 }, // "Doctors disagree on this decision" starts leaving; the response eases in with it
@@ -247,8 +265,8 @@ const model = [
   { name: "extracted", startMs: EXTRACTED_AT },
   { name: "firstDot", startMs: FIRST_DOT_AT }, // the excerpt's dot rises beside the mark
   { name: "collapse", startMs: COLLAPSE_AT }, // answer fades in place, then its slot closes; the first dot stays
-  { name: "models", startMs: MODELS_AT }, // the mark spins once per remaining query; each spin ends in a dot
-  { name: "end", startMs: LAST_DOT_AT + DECISIONS_HOLD_MS }, // hold the tucked case, the labels, and GPT's dots
+  { name: "models", startMs: MODELS_AT }, // the mark turns straight through the remaining queries; each turn ends in a dot
+  { name: "end", startMs: LAST_DOT_AT + DECISIONS_HOLD_MS }, // the row has settled; the card draws next
 ] as const satisfies readonly Beat[];
 
 const round100 = (ms: number): number => Math.round(ms / 100) * 100;
@@ -383,10 +401,10 @@ export function firstDotEnter(elapsedMs: number): number {
   return easeInOut(ramp(elapsedMs, start, start + FIRST_DOT_MS));
 }
 
-/** Dot for query `index` (1 = the second), 0..1. It lands as that query's spin ends. Chapter-local ms. */
+/** Dot for query `index` (1 = the second), 0..1. It lands as that query's turn ends. Chapter-local ms. */
 export function decisionDotEnter(elapsedMs: number, index: number): number {
   const spin = REPEAT_SPINS[index - 1];
-  return spin ? ramp(elapsedMs, spin.end - MODEL_ROW_IN_MS, spin.end) : 1;
+  return spin ? easeInOut(ramp(elapsedMs, spin.end - MODEL_ROW_IN_MS, spin.end)) : 1;
 }
 
 /**

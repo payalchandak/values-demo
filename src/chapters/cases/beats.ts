@@ -1,11 +1,14 @@
 import type { Beat } from "../../types";
 
-/** Still on the opening's last frame before the card draws around it. */
-export const FRAME_MS = 600;
-/** The white card fades in and the group narrows. */
-export const BOX_MS = 1000;
+/**
+ * The opening's hold is the still beat. The card starts drawing on the first
+ * frame of this chapter, so the dots are not left sitting.
+ */
+export const FRAME_MS = 0;
+/** The white card fades in and the group narrows. Gentle, so the middle does not snap. */
+export const BOX_MS = 680;
 /** The card moves up and shrinks while the value names arrive below it. */
-export const SHRINK_MS = 1100;
+export const SHRINK_MS = 760;
 /** One value's judgment flies from its pill to its bar over this long. */
 export const VOTE_FLY_MS = 540;
 /** Shown cases send their values one after another, this far apart. */
@@ -92,7 +95,7 @@ const settle = landAt(CASE_COUNT - 1) + 600;
 const end = settle + SETTLE_MS + END_HOLD_MS;
 
 /**
- *   frame   the opening's last frame
+ *   frame   the opening's last frame; the card starts at once
  *   box     the white card draws around it
  *   shrink  the card moves up and shrinks; the four value names arrive below
  *   vote    the opening's case votes: the winning choice locks in, then each value it
