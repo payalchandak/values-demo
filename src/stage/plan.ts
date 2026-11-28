@@ -1,6 +1,6 @@
 import { casesBeats } from "../chapters/cases/beats";
 import { OPENING_BEATS, OFFSETS as OPENING_OFFSETS, type OpeningChapterKey } from "../chapters/opening/timeline";
-import { PROFILE_HEADLINE, VOTE_HEADLINE } from "../chapters/vote/beats";
+import { VOTE_HEADLINE } from "../chapters/vote/beats";
 import { closingBeats, individualBeats } from "../chapters/ending";
 import { FADE_MS } from "../design/motion";
 import { beatStart, chapterDuration, type Beat } from "../types";
@@ -64,7 +64,7 @@ export const OPENING_END_MS =
 /*  Headlines from the cases on (the opening draws its own, in the scene)      */
 /* -------------------------------------------------------------------------- */
 
-export const INDIVIDUAL_HEADLINE = "Different models. Different priorities.";
+export const INDIVIDUAL_HEADLINE = "Different models, different values.";
 
 export interface HeadlineEntry {
   at: number;
@@ -76,8 +76,7 @@ const casesAt = (name: string) => SEGMENT_OFFSET.cases + beatStart(casesBeats, n
 /** Whole-demo times at which the headline changes. "" clears it (the closing question takes over). */
 export const HEADLINE_ENTRIES: readonly HeadlineEntry[] = [
   { at: casesAt("shrink"), text: VOTE_HEADLINE },
-  { at: casesAt("settle"), text: PROFILE_HEADLINE },
-  { at: SEGMENT_OFFSET["individual-models"] + MORPH_LEAD_MS, text: INDIVIDUAL_HEADLINE },
+  { at: casesAt("settle"), text: INDIVIDUAL_HEADLINE },
   { at: SEGMENT_OFFSET["models-and-physicians"] + beatStart(closingBeats, "question"), text: "" },
 ].slice().sort((a, b) => a.at - b.at);
 

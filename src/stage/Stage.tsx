@@ -206,7 +206,7 @@ export default function Stage({ segment, ctx }: { segment: SegmentId; ctx: Chapt
             {segment === "individual-models" &&
               (e < MORPH_LEAD_MS ? (
                 <>
-                  <Morph profile={gptProfile} elapsedMs={e} />
+                  <Morph profile={gptProfile} elapsedMs={e} numbers={0} />
                   {e < GHOST_MS && (
                     <div
                       aria-hidden

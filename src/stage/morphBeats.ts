@@ -9,15 +9,15 @@ import type { Beat } from "../types";
  * The bars do not rest in one horizontal line. They sweep through that strip
  * and bend into the ring.
  *
- *   bars    the four priority bars from the cases chapter, briefly
+ *   bars    the four priority bars, only through the handoff cross-fade
  *   stack   the bars sweep into a strip as long as the ring's circumference
  *   bend    the strip bends into the ring, first segment starting at 12 o'clock
  *   labels  names and percents fade in outside; the provider icon lands in the hole
  *   end     the hero donut, where the first model's hold begins
  */
 export const MORPH_TIMING = {
-  /** The cases chapter already held this profile. */
-  holdMs: 240,
+  /** The handoff frame is still this pose. Stacking starts as the cross-fade ends. */
+  holdMs: FADE_MS,
   /** Sweep into the strip. The horizontal line is passed through, not held. */
   stackMs: 380,
   settleMs: 0,

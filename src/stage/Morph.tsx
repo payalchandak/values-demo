@@ -125,21 +125,20 @@ export default function Morph({
     const C = TAU * rMid;
     const spans = ringSpans(p);
     const top = dominantValue(p);
-    // One ink through the vote chapter, which freezes this at MORPH_HANDOFF_MS.
-    // After the bars have rested in this chapter, the leading value eases to
-    // full ink before they stack, and the ring keeps that emphasis.
-    const stackAt = at("stack");
-    const inkStart = Math.max(MORPH_HANDOFF_MS, stackAt * 0.4);
-    const inkP = easeInOut(clamp01((t - inkStart) / Math.max(1, stackAt - inkStart)));
+    // One ink through the vote chapter, which freezes this at the start of the sweep.
+    // The leading value eases to full ink as the bars sweep, and the ring keeps it.
+    const inkStart = at("stack");
+    const inkP = easeInOut(clamp01((t - inkStart) / (MORPH_TIMING.stackMs * 0.45)));
     const opacityOf = (v: Value) => lerp(LIGHT_OPACITY, v === top ? 1 : LIGHT_OPACITY, inkP);
 
     // Bar layout, centered on the frame.
     const s = barFrameScale(W);
     const f = Math.min(s, 1.25);
     const nameW = Math.max(...VALUE_ORDER.map((v) => measureText(VALUES[v].name, NAME_FS * f, 600)));
-    const pctW = Math.max(...VALUE_ORDER.map((v) => measureText(`${Math.round(p[v] * 100)}%`, PERCENT_FS * f, 400)));
-    const track = Math.min(Math.max(W - 2 * INSET - nameW - pctW - 2 * GAP, 48), BAR_TRACK_MAX * s);
-    const barX = cx - (nameW + GAP + track + GAP + pctW) / 2 + nameW + GAP;
+    const pctW = numbers > 0 ? Math.max(...VALUE_ORDER.map((v) => measureText(`${Math.round(p[v] * 100)}%`, PERCENT_FS * f, 400))) : 0;
+    const pctBlock = numbers > 0 ? GAP + pctW : 0;
+    const track = Math.min(Math.max(W - 2 * INSET - nameW - GAP - pctBlock, 48), BAR_TRACK_MAX * s);
+    const barX = cx - (nameW + GAP + track + pctBlock) / 2 + nameW + GAP;
     const resting = restingRowYs(W, H);
     const rowY = (i: number) => rowYs?.[i] ?? resting[i];
     const stripLeft = cx - C / 2;

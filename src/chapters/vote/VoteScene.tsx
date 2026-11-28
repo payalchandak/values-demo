@@ -305,7 +305,6 @@ export default function VoteScene({ elapsedMs, profile }: { elapsedMs: number; p
 
   const shrink = easeInOut(ramp(t, SHRINK_AT, SHRINK_AT + SHRINK_MS));
   const namesIn = smooth(ramp(t, SHRINK_AT + SHRINK_MS * 0.6, SHRINK_AT + SHRINK_MS + 200));
-  const numbersIn = smooth(ramp(t, SETTLE_AT + SETTLE_MS * 0.6, SETTLE_AT + SETTLE_MS));
   const leave = smooth(ramp(t, SETTLE_AT, SETTLE_AT + SETTLE_MS * 0.4));
   // Beside the card, the bars wait for it to clear before they move to the centre.
   const regroup = easeInOut(ramp(t, SETTLE_AT + SETTLE_MS * 0.25, SETTLE_AT + SETTLE_MS));
@@ -409,14 +408,14 @@ export default function VoteScene({ elapsedMs, profile }: { elapsedMs: number; p
         style={{ left: `calc(50% - 50vw + ${EDGE}px)`, width: `calc(100vw - ${EDGE * 2}px)` }}
       >
         <div ref={probeRef} data-probe aria-hidden className="pointer-events-none invisible absolute" style={column ? boxStyle(column) : { inset: 0 }}>
-          <Morph profile={profile} elapsedMs={MORPH_HANDOFF_MS} />
+          <Morph profile={profile} elapsedMs={MORPH_HANDOFF_MS} numbers={0} />
         </div>
         <div className="absolute" style={barsBox ? boxStyle(barsBox) : { inset: 0 }}>
           <Morph
             profile={profile}
             elapsedMs={MORPH_HANDOFF_MS}
             names={namesIn}
-            numbers={numbersIn}
+            numbers={0}
             shares={shares}
             rowYs={rows?.frame}
           />

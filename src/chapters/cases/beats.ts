@@ -39,10 +39,10 @@ export const IN_MS = 450;
 export const DOT_STAGGER_MS = 70;
 /** How long one dot takes to appear. */
 export const DOT_IN_MS = 220;
-/** After the last vote, the tally settles into the four priorities and the pile lifts away. */
+/** After the last vote, the tally moves into the four priorities and the pile lifts away. */
 export const SETTLE_MS = 1300;
-/** The finished profile holds before the ring. */
-export const END_HOLD_MS = 900;
+/** No still frame of the finished bars. The ring starts as the settle ends. */
+export const END_HOLD_MS = 0;
 
 /** Cards in all: the opening's case, then 49 more. */
 export const CASE_COUNT = 50;
@@ -103,8 +103,8 @@ const end = settle + SETTLE_MS + END_HOLD_MS;
  *   case2, case3  each case lands on the pile, is read, then votes the same way
  *   skip    46 cases flash through, each voting as it lands
  *   case50  the last case, shown and voting at full pace
- *   settle  the tally settles into the four priorities; the pile lifts away
- *   end     the profile, held: the ring's first frame
+ *   settle  the tally moves into the four priorities and the pile lifts away, straight into the ring
+ *   end     the ring's first frame
  */
 export const casesBeats = [
   { name: "frame", startMs: 0 },
