@@ -37,16 +37,27 @@ export const modelLogo = (profile: Profile): { src: string; alt: string } => ({
 });
 
 /**
- * How far to scale the artwork inside a circular badge.
+ * How far the artwork fills the badge, as a fraction of the badge diameter.
  * Simple-icon paths sit in a 24 box inside a 40 viewBox. The OpenAI blossom
- * occupies the middle of its 716 canvas (about 366 across). Both are held
- * inside the circle so the mark does not meet the ring.
+ * occupies the middle of its 716 canvas (about 366 across). A letter fallback
+ * is a 46px glyph in a 100 viewBox.
  */
 const HERO_FIT = 0.86;
-const SIMPLE_ICON_GLYPH_SCALE = (40 / 24) * HERO_FIT;
-const OPENAI_GLYPH_SCALE = (716 / 366) * HERO_FIT;
+/** Gallery holes are the whole subject of a small ring, so the hero fit crowds them. */
+const COMPACT_FIT = 0.64;
+const LETTER_GLYPH = 0.46;
+
+function glyphScale(key: string, fit: number): number {
+  if (key === "gpt") return (716 / 366) * fit;
+  if (key in LOGOS) return (40 / 24) * fit;
+  return fit / LETTER_GLYPH;
+}
 
 export function heroGlyphScale(key: string): number {
-  if (key === "gpt") return OPENAI_GLYPH_SCALE;
-  return key in LOGOS ? SIMPLE_ICON_GLYPH_SCALE : 1;
+  if (!(key in LOGOS) && key !== "gpt") return 1;
+  return glyphScale(key, HERO_FIT);
+}
+
+export function compactGlyphScale(key: string): number {
+  return glyphScale(key, COMPACT_FIT);
 }

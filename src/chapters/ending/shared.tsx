@@ -4,7 +4,7 @@ import { openingFrame } from "../../data/demoData";
 import ProviderIcon from "../../components/ProviderIcon";
 import { measureText } from "../../components/Donut";
 import type { Profile } from "../../study/types";
-import { heroGlyphScale, modelLogo } from "./icons";
+import { compactGlyphScale, heroGlyphScale, modelLogo } from "./icons";
 import { paperName } from "./profiles";
 
 /** Line height of a hero name, matching `nameFontSize`. */
@@ -82,11 +82,17 @@ export function ModelMark({
   profile,
   size,
   slot = false,
+  compact = false,
+  glyphScale,
 }: {
   profile: Profile;
   size: number;
   /** The stage draws this icon itself; leave an invisible slot for it to land on. */
   slot?: boolean;
+  /** Gallery ring: the mark sits back from the hole so the arcs stay the subject. */
+  compact?: boolean;
+  /** Overrides `compact`. The flight lerps from the hero fit to the gallery fit. */
+  glyphScale?: number;
 }) {
   if (slot) {
     return (
@@ -98,7 +104,8 @@ export function ModelMark({
     );
   }
   const logo = modelLogo(profile);
-  return <ProviderIcon src={logo.src} alt={logo.alt} size={size} glyphScale={heroGlyphScale(profile.key)} />;
+  const scale = glyphScale ?? (compact ? compactGlyphScale(profile.key) : heroGlyphScale(profile.key));
+  return <ProviderIcon src={logo.src} alt={logo.alt} size={size} glyphScale={scale} />;
 }
 
 /** Table 8 name under a hero donut. `size` is the largest font the leftover band allows. */

@@ -5,6 +5,7 @@ import type { Profile } from "../../study/types";
 import { GALLERY_STARTS, GALLERY_TIMING, easeInOut, itemIn, ramp } from "./beats";
 import { heroSplit } from "./IndividualModels";
 import { assertIndividualPhysicians, paperName } from "./profiles";
+import { compactGlyphScale, heroGlyphScale } from "./icons";
 import { EndingHeader, ModelMark, ModelName, nameFontSize } from "./shared";
 
 export const CLOSING_QUESTION = "Does your model have the same values as your doctor?";
@@ -24,8 +25,6 @@ export const PAPER_URL = "https://github.com/payalchandak/value-prism";
 const MAX_D = 150;
 /** Compact donuts are never smaller than this. */
 const MIN_D = 56;
-/** Layouts whose donuts reach this size are preferred over tighter ones. */
-const READABLE_D = 84;
 const MIN_GAP = 8;
 const MAX_GAP = 28;
 const ROW_GAP = 14;
@@ -86,11 +85,11 @@ export function layoutGallery(W: number, H: number, models: readonly Profile[], 
   const belowP = 0;
 
   const candidates: Wrap[] = [];
-  for (const mRows of [1, 2, 3]) {
-    for (const pRows of [1, 2, 3, 4]) {
-      if (models.length === 0 || physicians.length === 0) continue;
+  for (let mRows = 1; mRows <= models.length; mRows++) {
+    for (let pRows = 1; pRows <= physicians.length; pRows++) {
       const mCols = Math.ceil(models.length / mRows);
       const pCols = Math.ceil(physicians.length / pRows);
+      // Drop counts that would leave an empty line (4 rows of 9 is just 3).
       if (Math.ceil(models.length / mCols) !== mRows || Math.ceil(physicians.length / pCols) !== pRows) continue;
       const wfit = (cols: number) => (colW - (cols - 1) * MIN_GAP) / cols;
       const extra = (lines: number, below: number) => lines * below + (lines - 1) * ROW_GAP;
@@ -98,17 +97,16 @@ export function layoutGallery(W: number, H: number, models: readonly Profile[], 
         mRows === pRows
           ? (H - extra(mRows, Math.max(belowM, belowP))) / mRows
           : Math.min((H - extra(mRows, belowM)) / mRows, (H - extra(pRows, belowP)) / pRows);
-      const D = Math.min(MAX_D, wfit(mCols), wfit(pCols), Dh);
+      const D = Math.min(wfit(mCols), wfit(pCols), Dh);
       candidates.push({ D, mRows, pRows, mCols, pCols });
     }
   }
-  const readable = candidates.filter((c) => c.D >= READABLE_D);
-  const pool = readable.length > 0 ? readable : candidates;
+  const shown = (c: Wrap) => Math.min(c.D, MAX_D);
   const heightOf = (c: Wrap) => Math.max(c.mRows, c.pRows);
-  const best = pool.reduce((a, b) => {
-    // Once the rings are large enough, keep both columns short so they read as a pair.
-    if (readable.length > 0 && heightOf(a) !== heightOf(b)) return heightOf(a) < heightOf(b) ? a : b;
-    if (a.D !== b.D) return a.D > b.D ? a : b;
+  const best = candidates.reduce((a, b) => {
+    // Keep the rings as large as the frame allows. A shorter stack wins only
+    // when both already reach the same size, so the columns still read as a pair.
+    if (Math.abs(shown(a) - shown(b)) > 0.5) return shown(a) > shown(b) ? a : b;
     if (heightOf(a) !== heightOf(b)) return heightOf(a) < heightOf(b) ? a : b;
     return a.mRows + a.pRows <= b.mRows + b.pRows ? a : b;
   });
@@ -224,7 +222,11 @@ export default function ModelsAndPhysicians({
             </g>
           </svg>
           <DonutHole cx={scene.cx + dx} cy={scene.cy + dy} rIn={scene.rIn * scale}>
-            <ModelMark profile={model} size={centerMarkSize(scene.rIn * scale)} />
+            <ModelMark
+              profile={model}
+              size={centerMarkSize(scene.rIn * scale)}
+              glyphScale={lerp(heroGlyphScale(model.key), compactGlyphScale(model.key), fly)}
+            />
           </DonutHole>
           <div className="absolute inset-x-0 bottom-0 grid content-start" style={{ height: nameH, opacity: labelFade }}>
             <ModelName profile={model} large size={nameSize} />
@@ -256,7 +258,7 @@ export default function ModelsAndPhysicians({
             t={0}
             mode="compact"
             size={layout!.D}
-            center={isModel ? (mark) => <ModelMark profile={profile} size={mark} /> : undefined}
+            center={isModel ? (mark) => <ModelMark profile={profile} size={mark} compact /> : undefined}
           />
         </div>
         {isModel && (

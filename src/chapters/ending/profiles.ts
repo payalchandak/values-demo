@@ -44,8 +44,11 @@ export function paperName(profile: Profile): string {
   return PAPER_NAMES[profile.key] ?? profile.displayName;
 }
 
-/** Gallery row 1, in this order: the three above plus three more for a readable six. */
-export const AUTOPLAY_MODEL_KEYS = ["gpt", "claude", "gemini", "deepseek", "qwen", "mistral"] as const;
+/**
+ * Gallery, in this order. The three held models stay first so they fly into the
+ * opening slots. The rest are every model whose value profile was not refusal-affected.
+ */
+export const AUTOPLAY_MODEL_KEYS = ["gpt", "claude", "gemini", "deepseek", "qwen", "mistral", "grok", "sonar", "ernie"] as const;
 
 /** Models whose responses were heavily affected by refusals. Never in autoplay. */
 export const REFUSAL_AFFECTED_MODEL_KEYS = ["glm", "llama", "kimi"] as const;
@@ -105,7 +108,7 @@ export function jensenShannon(p: Record<Value, number>, q: Record<Value, number>
  * farthest away. Ties go to the lowest key. The pooled profile is used only
  * to pick the seed and is never returned. Result is in selection order.
  */
-export function selectSpreadPhysicians(profiles: readonly Profile[], n = 8): Profile[] {
+export function selectSpreadPhysicians(profiles: readonly Profile[], n = 12): Profile[] {
   const pool = selectPhysicians(profiles).sort((a, b) => a.key.localeCompare(b.key));
   const pooled = profiles.find((p) => p.kind === "pooled-physician");
   if (!pooled) throw new Error("selectSpreadPhysicians needs the pooled-physician profile to seed the selection.");
@@ -141,8 +144,11 @@ export function selectSpreadPhysicians(profiles: readonly Profile[], n = 8): Pro
 /** All 25 individual physicians, for later. */
 export const ALL_PHYSICIANS: readonly Profile[] = selectPhysicians(ALL_PROFILES);
 
-/** The eight shown in the autoplay row. */
-export const SPREAD_PHYSICIANS: readonly Profile[] = selectSpreadPhysicians(ALL_PROFILES, 8);
+/**
+ * Twelve individual physicians. Beside the nine gallery models that is three
+ * rows of four, which keeps the rings at full size.
+ */
+export const SPREAD_PHYSICIANS: readonly Profile[] = selectSpreadPhysicians(ALL_PROFILES, 12);
 
 /* -------------------------------------------------------------------------- */
 /*  Gallery order                                                             */
@@ -170,5 +176,5 @@ export function sortPhysiciansByDominance(profiles: readonly Profile[]): Profile
   );
 }
 
-/** The eight physicians of the gallery's right column, in display order. */
+/** The gallery's right column, in display order. */
 export const GALLERY_PHYSICIANS: readonly Profile[] = sortPhysiciansByDominance(SPREAD_PHYSICIANS);
