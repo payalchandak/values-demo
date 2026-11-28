@@ -24,6 +24,7 @@ import {
   FAST_IN_MS,
   FLY_MS,
   IN_MS,
+  SHRINK_MS,
   isFast,
   valueVoteAt,
   VOTE_FLY_MS,
@@ -32,15 +33,22 @@ import {
   WIN_MS,
 } from "./beats";
 import type { Value } from "../../study/types";
+import { easeInOut } from "../ending/shared";
 import { votingValues, winnerSide, winnerTag } from "./votes";
 
 /** The opening's width cap, and the card's width once it has narrowed, in em. */
 const OPEN_EM = 46;
 export const CARD_EM = 34;
 /** Padding the white card opens around its content, in em. */
-const PAD_EM = 0.9;
+export const PAD_EM = 0.9;
 /** Space around the card on the stage, in px. */
 const SIDE = 12;
+
+/** Shell width at ease `boxP` (0 = the opening column, 1 = the narrowed card). */
+export function pileWidthPx(hostW: number, font: number, boxP: number): number {
+  const em = OPEN_EM + (CARD_EM - OPEN_EM) * boxP;
+  return Math.min(Math.max(0, hostW - SIDE * 2 * boxP), em * font);
+}
 /** Card width, in em of type, that two columns of labels need. Narrower stages shrink the type. */
 const FIT_EM = 32;
 /** Gap between the stacked parts, as in the opening. */
@@ -215,6 +223,8 @@ function CaseContent({
   const buried = up > 0.001;
   const cue = top && !blank ? voteCue(t, index, card) : null;
   const won = cue ? winnerSide(card) : null;
+  // The opening card's buttons ease taller with the zoom. A class switch pops.
+  const zoom = index === 0 ? easeInOut(ramp(t, 0, SHRINK_MS)) : 1;
   return (
     <div
       data-case-column
@@ -242,7 +252,7 @@ function CaseContent({
           boxShadow: up < EDGE_EM / 2 ? CARD_SHADOW : "none",
           // The surface is in place while the group is still settling, so the
           // card is what shrinks instead of arriving after the content has.
-          opacity: index === 0 ? Math.min(1, boxP / 0.45) : 1,
+          opacity: index === 0 ? boxP : 1,
         }}
       />
       {blank ? (
@@ -266,7 +276,7 @@ function CaseContent({
               >
                 <SettledChoice
                   label={card.choices[side]}
-                  grow={fill}
+                  grow={fill ? zoom : 0}
                   selected={cue && won === side ? cue.win : 0}
                   dim={cue && won !== null && won !== side ? cue.win : 0}
                 />
@@ -422,10 +432,12 @@ export default function CasesScene({
     if (dotRow) dotRow.style.marginTop = "";
     // Once the card has narrowed, its height belongs to the vote chapter's fill.
     if (boxP >= 0.999) return;
-    pile.style.height = "";
-    card.style.height = "";
+    // The opening's last frame is not scaled up. Leave the height the vote
+    // scene is easing, or clearing it makes the card pop taller mid-zoom.
     const fill = cssScale(probe?.querySelector<HTMLElement>("[data-scale-box]") ?? null);
     if (fill <= 1.001) return;
+    pile.style.height = "";
+    card.style.height = "";
     const packed = card.offsetHeight;
     const layoutW = pile.offsetWidth;
     const font = parseFloat(getComputedStyle(pile).fontSize) || 16;
@@ -470,7 +482,7 @@ export default function CasesScene({
     <div ref={rootRef} className="relative h-full w-full">
       <StageFontProbe hostRef={probeRef} onPx={onOpeningPx} />
 
-      <div className="absolute inset-0 flex items-center justify-center">
+      <div className="absolute inset-0 flex items-start justify-center">
         <div
           ref={pileRef}
           data-pile

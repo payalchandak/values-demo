@@ -202,7 +202,7 @@ export default function Stage({ segment, ctx }: { segment: SegmentId; ctx: Chapt
 
       {!inOpening && (
         <div className="absolute inset-0 flex flex-col" key="scenes">
-          <Headline state={headlineAt(T)} />
+          {segment !== "models-and-physicians" && <Headline state={headlineAt(T)} />}
           <div data-scene-zone className="relative min-h-0 flex-1">
             {segment === "cases" && <VoteScene elapsedMs={e} profile={gptProfile} />}
 

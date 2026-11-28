@@ -8,7 +8,7 @@ import { beatStart } from "../../types";
 import { DOMINANT_BAND } from "../../components/Donut";
 import { HERO_CHROME } from "../ending/IndividualModels";
 import { easeInOut } from "../ending/shared";
-import CasesScene, { CARDS } from "../cases/CasesScene";
+import CasesScene, { CARDS, PAD_EM, pileWidthPx } from "../cases/CasesScene";
 import {
   LAND_MS,
   SETTLE_MS,
@@ -80,6 +80,11 @@ interface Layout {
   card: Box;
   /** The pile's font size, in px. The paper stack above the card is sized from it. */
   font: number;
+  /**
+   * The opening column and the settled card, measured once per stage size.
+   * The zoom lerps between these instead of chasing the card while it narrows.
+   */
+  intro: { startW: number; startH: number; endW: number; endH: number };
   /** Left end and vertical centre of each bar, relative to this scene's box. */
   bars: Record<Value, { x: number; cy: number }>;
   /** Top of the value names. */
@@ -97,6 +102,10 @@ function sameLayout(a: Layout | null, b: Layout): boolean {
     boxes(a.stage, b.stage) &&
     boxes(a.card, b.card) &&
     near(a.font, b.font) &&
+    near(a.intro.startW, b.intro.startW) &&
+    near(a.intro.startH, b.intro.startH) &&
+    near(a.intro.endW, b.intro.endW) &&
+    near(a.intro.endH, b.intro.endH) &&
     near(a.namesTop, b.namesTop) &&
     VALUE_ORDER.every((v) => near(a.bars[v].x, b.bars[v].x) && near(a.bars[v].cy, b.bars[v].cy))
   );
@@ -115,7 +124,49 @@ function offsetWithin(el: HTMLElement, ancestor: HTMLElement): { left: number; t
   return { left, top };
 }
 
-function measure(root: HTMLElement, pileHost: HTMLElement | null, probe: HTMLElement | null): Layout | null {
+interface Intro {
+  startW: number;
+  startH: number;
+  endW: number;
+  endH: number;
+}
+
+/** Content height of the opening column and of the narrowed card. Cached per stage size: measuring reshapes the live card. */
+function introOf(
+  shell: HTMLElement,
+  columnEl: HTMLElement | null,
+  stageW: number,
+  font: number,
+  cache: { current: { key: string; intro: Intro } | null },
+): Intro | null {
+  if (stageW < 2 || font < 2) return cache.current?.intro ?? null;
+  const key = `${Math.round(stageW)}:${Math.round(font * 10)}`;
+  if (cache.current?.key === key) return cache.current.intro;
+  if (!columnEl) return null;
+  const prevW = shell.style.width;
+  const prevPad = columnEl.style.padding;
+  const startW = pileWidthPx(stageW, font, 0);
+  const endW = pileWidthPx(stageW, font, 1);
+  columnEl.style.padding = "0px";
+  shell.style.width = `${startW}px`;
+  const startH = shell.offsetHeight;
+  columnEl.style.padding = `${PAD_EM * font}px`;
+  shell.style.width = `${endW}px`;
+  const endH = shell.offsetHeight;
+  shell.style.width = prevW;
+  columnEl.style.padding = prevPad;
+  if (startH < 2 || endH < 2) return null;
+  const intro = { startW, startH, endW, endH };
+  cache.current = { key, intro };
+  return intro;
+}
+
+function measure(
+  root: HTMLElement,
+  pileHost: HTMLElement | null,
+  probe: HTMLElement | null,
+  introCache: { current: { key: string; intro: Intro } | null },
+): Layout | null {
   const stageEl = root.closest<HTMLElement>("[data-stage]");
   const zoneEl = root.parentElement;
   const shell = pileHost?.querySelector<HTMLElement>("[data-pile]");
@@ -134,8 +185,10 @@ function measure(root: HTMLElement, pileHost: HTMLElement | null, probe: HTMLEle
   const cardW = shell.offsetWidth;
   const cardH = shell.offsetHeight;
   const font = parseFloat(getComputedStyle(shell).fontSize) || 16;
+  const intro = introOf(shell, columnEl, s.width, font, introCache);
   shell.style.height = filled;
   if (columnEl) columnEl.style.height = filledColumn;
+  if (!intro) return null;
   const bars = {} as Layout["bars"];
   let namesTop = Infinity;
   for (const v of VALUE_ORDER) {
@@ -152,6 +205,7 @@ function measure(root: HTMLElement, pileHost: HTMLElement | null, probe: HTMLEle
     stage: { left: s.left - box.left, top: s.top - box.top, w: s.width, h: s.height },
     card: { left: at.left, top: at.top, w: cardW, h: cardH },
     font,
+    intro,
     bars,
     namesTop,
   };
@@ -315,6 +369,30 @@ function samePills(a: readonly PillAt[], b: readonly PillAt[]): boolean {
 
 const quad = (a: number, c: number, b: number, e: number) => (1 - e) ** 2 * a + 2 * (1 - e) * e * c + e ** 2 * b;
 
+/**
+ * Visual move and scale from the opening column to the settled card.
+ * `p` is the eased zoom, 0..1. The scale undoes the layout width, which is
+ * still easing toward the card, so the on-screen size does not dip.
+ */
+function zoomOf(layout: Layout, placement: Placement, p: number): { dx: number; dy: number; scale: number; layoutH: number } {
+  const { stage, card, intro } = layout;
+  const liveCx = stage.left + card.left + card.w / 2;
+  const liveCy = stage.top + card.top + card.h / 2;
+  const startCx = stage.left + stage.w / 2;
+  const startCy = stage.top + intro.startH / 2;
+  const desiredCx = lerp(startCx, placement.centre.x, p);
+  const desiredCy = lerp(startCy, placement.centre.y, p);
+  const desiredW = lerp(intro.startW, intro.endW * placement.scale, p);
+  const scale = card.w > 1 ? desiredW / card.w : 1;
+  const desiredH = lerp(intro.startH, placement.visualH, p);
+  return {
+    dx: desiredCx - liveCx,
+    dy: desiredCy - liveCy,
+    scale,
+    layoutH: Math.max(card.h, desiredH / Math.max(scale, 0.05)),
+  };
+}
+
 const lerpBox = (a: Box, b: Box, p: number): Box => ({
   left: lerp(a.left, b.left, p),
   top: lerp(a.top, b.top, p),
@@ -335,13 +413,14 @@ export default function VoteScene({ elapsedMs, profile }: { elapsedMs: number; p
   const rootRef = useRef<HTMLDivElement>(null);
   const pileRef = useRef<HTMLDivElement>(null);
   const probeRef = useRef<HTMLDivElement>(null);
+  const introCache = useRef<{ key: string; intro: Intro } | null>(null);
   const [layout, setLayout] = useState<Layout | null>(null);
   const [pills, setPills] = useState<PillAt[]>([]);
 
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    const next = measure(root, pileRef.current, probeRef.current);
+    const next = measure(root, pileRef.current, probeRef.current, introCache);
     if (next) setLayout((prev) => (sameLayout(prev, next) ? prev : next));
     const nextPills = measurePills(root, pileRef.current);
     setPills((prev) => (samePills(prev, nextPills) ? prev : nextPills));
@@ -350,7 +429,7 @@ export default function VoteScene({ elapsedMs, profile }: { elapsedMs: number; p
     const root = rootRef.current;
     if (!root) return;
     const remeasure = () => {
-      const next = measure(root, pileRef.current, probeRef.current);
+      const next = measure(root, pileRef.current, probeRef.current, introCache);
       if (next) setLayout((prev) => (sameLayout(prev, next) ? prev : next));
       const nextPills = measurePills(root, pileRef.current);
       setPills((prev) => (samePills(prev, nextPills) ? prev : nextPills));
@@ -390,20 +469,25 @@ export default function VoteScene({ elapsedMs, profile }: { elapsedMs: number; p
     }),
   ) as Record<Value, number>;
 
-  const placement = layout && place(layout);
+  // The bars and the zoom aim at the settled card, not the one still narrowing.
+  const placement =
+    layout &&
+    place({
+      ...layout,
+      card: { ...layout.card, w: layout.intro.endW, h: layout.intro.endH },
+    });
   const side = placement?.side ?? false;
-  // Grow into the slot as the card moves. At the start of the chapter the box
-  // animation still owns the height, and the opening's last frame has to match.
-  const fillHeight =
-    layout && placement && shrink > 0 ? lerp(layout.card.h, placement.layoutH, shrink) : undefined;
+  // One ease from the opening's column to the settled card. The live width is
+  // still narrowing, so the scale cancels that and the visual size stays on the ease.
+  const zoom = layout && placement ? zoomOf(layout, placement, shrink) : null;
+  const fillHeight = zoom && shrink > 0 ? zoom.layoutH : undefined;
 
   let pileStyle: CSSProperties = {};
-  if (layout && placement) {
+  if (layout && placement && zoom) {
     const { stage, card } = layout;
-    const from = { x: stage.left + card.left + card.w / 2, y: stage.top + card.top + card.h / 2 };
-    const dx = (placement.centre.x - from.x) * shrink;
-    const dy = (placement.centre.y - from.y) * shrink;
-    const scale = lerp(1, placement.scale, shrink);
+    const dx = zoom.dx;
+    const dy = zoom.dy;
+    const scale = zoom.scale;
     const away = leave * LEAVE_PX;
     pileStyle = {
       ...boxStyle(stage),

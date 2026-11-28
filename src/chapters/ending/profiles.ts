@@ -23,6 +23,27 @@ const byKey = (profiles: readonly Profile[], key: string): Profile => {
 /** Chapter 1: exactly these, in this order. */
 export const INDIVIDUAL_MODEL_KEYS = ["gpt", "claude", "gemini"] as const;
 
+/** Decision-maker names as printed in Table 8. */
+const PAPER_NAMES: Record<string, string> = {
+  gpt: "OpenAI GPT 5.2",
+  claude: "Claude Opus 4.5",
+  gemini: "Gemini 3 Pro",
+  qwen: "Qwen 3 Max",
+  deepseek: "DeepSeek Chat",
+  llama: "Meta Llama 4 Maverick",
+  mistral: "Mistral AI Large",
+  kimi: "Moonshot AI Kimi K2",
+  grok: "X-AI Grok 4",
+  sonar: "Perplexity Sonar Pro",
+  glm: "Zhipu AI GLM 4.6",
+  ernie: "Baidu Ernie 4.5 VL",
+};
+
+/** Table 8 name when this profile is one of the models; otherwise the short display name. */
+export function paperName(profile: Profile): string {
+  return PAPER_NAMES[profile.key] ?? profile.displayName;
+}
+
 /** Gallery row 1, in this order: the three above plus three more for a readable six. */
 export const AUTOPLAY_MODEL_KEYS = ["gpt", "claude", "gemini", "deepseek", "qwen", "mistral"] as const;
 

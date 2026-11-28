@@ -14,6 +14,7 @@ import {
   clamp01,
   donutScene,
   measureText,
+  percentText,
   ringRadii,
   ringSpans,
   useBox,
@@ -135,7 +136,7 @@ export default function Morph({
     const s = barFrameScale(W);
     const f = Math.min(s, 1.25);
     const nameW = Math.max(...VALUE_ORDER.map((v) => measureText(VALUES[v].name, NAME_FS * f, 600)));
-    const pctW = numbers > 0 ? Math.max(...VALUE_ORDER.map((v) => measureText(`${Math.round(p[v] * 100)}%`, PERCENT_FS * f, 400))) : 0;
+    const pctW = numbers > 0 ? Math.max(...VALUE_ORDER.map((v) => measureText(percentText(p[v]), PERCENT_FS * f, 400))) : 0;
     const pctBlock = numbers > 0 ? GAP + pctW : 0;
     const track = Math.min(Math.max(W - 2 * INSET - nameW - GAP - pctBlock, 48), BAR_TRACK_MAX * s);
     const barX = cx - (nameW + GAP + track + pctBlock) / 2 + nameW + GAP;
@@ -218,7 +219,7 @@ export default function Morph({
           <g style={{ opacity: numberOpacity }} fontFamily={FONT_STACK}>
             {bars.map((b) => (
               <text key={b.v} x={barX + Math.max(0, shares ? shares[b.v] : p[b.v]) * track * barGrow + GAP} y={rowY(b.i)} dy="0.35em" fontSize={PERCENT_FS * f} fill={DONUT_MUTED}>
-                {Math.round(p[b.v] * 100)}%
+                {percentText(p[b.v])}
               </text>
             ))}
             <text data-anchor="bar-subcaption" x={cx} y={rowY(3) + 36 * s} textAnchor="middle" fontSize={12 * f} fill={NEUTRAL.inkFaint}>

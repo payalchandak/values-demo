@@ -1,4 +1,4 @@
-import { casesBeats } from "../chapters/cases/beats";
+import { SHRINK_MS, casesBeats } from "../chapters/cases/beats";
 import { OPENING_BEATS, OFFSETS as OPENING_OFFSETS, type OpeningChapterKey } from "../chapters/opening/timeline";
 import { VOTE_HEADLINE } from "../chapters/vote/beats";
 import { closingBeats, individualBeats } from "../chapters/ending";
@@ -73,11 +73,12 @@ export interface HeadlineEntry {
 
 const casesAt = (name: string) => SEGMENT_OFFSET.cases + beatStart(casesBeats, name);
 
-/** Whole-demo times at which the headline changes. "" clears it (the closing question takes over). */
+/** Whole-demo times at which the headline changes. "" clears it (the gallery's own headings take over). */
 export const HEADLINE_ENTRIES: readonly HeadlineEntry[] = [
-  { at: casesAt("shrink"), text: VOTE_HEADLINE },
+  // The card starts over this line and moves down. The words wait until it has cleared them.
+  { at: casesAt("shrink") + Math.round(SHRINK_MS * 0.5), text: VOTE_HEADLINE },
   { at: casesAt("settle"), text: INDIVIDUAL_HEADLINE },
-  { at: SEGMENT_OFFSET["models-and-physicians"] + beatStart(closingBeats, "question"), text: "" },
+  { at: SEGMENT_OFFSET["models-and-physicians"], text: "" },
 ].slice().sort((a, b) => a.at - b.at);
 
 const HEADLINE_SWAP_MS = FADE_MS;

@@ -8,7 +8,7 @@ import type { Value } from "../study/types";
  * 12 o'clock in the fixed order Autonomy, Beneficence, Nonmaleficence, Justice.
  * Every frame is a pure function of its props, so it scrubs and pauses.
  *
- * The ring fills its frame. Under it, only the leading value is named, in that
+ * The ring fills its frame. Under it, only the leading share is shown, in that
  * value's color, so the same ring geometry is the last frame of the bars-to-ring morph.
  */
 
@@ -36,7 +36,7 @@ const HERO_EDGE = 12;
 /** Floor so a tiny frame still draws a ring. */
 const HERO_MIN_R = 28;
 
-/** Room under a hero ring for the leading value and its percent. */
+/** Room under a hero ring for the leading share. */
 export const DOMINANT_BAND = 36;
 
 const TAU = Math.PI * 2;
@@ -66,8 +66,11 @@ export function dominantValue(p: Priorities): Value {
   return best;
 }
 
-/** Whole-number percent text, e.g. "81%". */
-export const percentText = (p: number) => `${Math.round(p * 100)}%`;
+/**
+ * Percent to one decimal, matching Table 8 (0.676 → "67.6%").
+ * Rounding the full-precision priority this way lands on the published figure.
+ */
+export const percentText = (p: number) => `${(Math.round(p * 1000) / 10).toFixed(1)}%`;
 
 export interface Span {
   value: Value;
@@ -342,7 +345,7 @@ export function SegmentPaths({ scene }: { scene: DonutScene }) {
   );
 }
 
-/** The largest value under a hero ring, name and percent in that value's color. */
+/** The largest share under a hero ring, percent only, in that value's color. */
 export function DominantValue({ priorities }: { priorities: Priorities }) {
   const v = dominantValue(priorities);
   return (
@@ -352,7 +355,7 @@ export function DominantValue({ priorities }: { priorities: Priorities }) {
         className="whitespace-nowrap font-semibold tabular-nums leading-none text-[clamp(11px,9cqi,20px)]"
         style={{ color: VALUES[v].color }}
       >
-        {VALUES[v].name} {percentText(priorities[v])}
+        {percentText(priorities[v])}
       </p>
     </div>
   );

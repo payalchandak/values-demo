@@ -4,6 +4,7 @@ import { openingFrame } from "../../data/demoData";
 import ProviderIcon from "../../components/ProviderIcon";
 import type { Profile } from "../../study/types";
 import { heroGlyphScale, modelLogo } from "./icons";
+import { paperName } from "./profiles";
 
 export const SPRING = { type: "spring", stiffness: 780, damping: 46, mass: 0.55 } as const;
 
@@ -65,11 +66,17 @@ export function ModelMark({
   return <ProviderIcon src={logo.src} alt={logo.alt} size={size} glyphScale={heroGlyphScale(profile.key)} />;
 }
 
-/** Display name under a hero donut (never a version label). */
+/** Table 8 name under a hero donut. */
 export function ModelName({ profile, large = false }: { profile: Profile; large?: boolean }) {
   return (
-    <span className={large ? "text-xl font-semibold text-[#1B2433]" : "text-sm font-semibold text-[#1B2433]"}>
-      {profile.displayName}
+    <span
+      className={
+        large
+          ? "max-w-full truncate px-2 text-center text-lg font-semibold text-[#1B2433] sm:text-xl"
+          : "text-sm font-semibold text-[#1B2433]"
+      }
+    >
+      {paperName(profile)}
     </span>
   );
 }

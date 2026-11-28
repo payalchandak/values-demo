@@ -30,12 +30,12 @@ const MIN_D = 56;
 const READABLE_D = 84;
 const MIN_GAP = 8;
 const MAX_GAP = 28;
-const SECTION_H = 16;
 const CAP_FS = 11;
 const CAP_LH = 13;
 const ICON = 20;
-const GAP_LABEL = 16;
 const ROW_GAP = 14;
+/** Same band the stage headline uses, so these headings take its place. */
+const TITLE_BAND = "4.5rem";
 /** Inset of each column from the frame edge. */
 const PAD_X = 4;
 /** Width reserved for the rule and the air on either side of it. */
@@ -54,19 +54,11 @@ export interface Placed {
   caption: string;
 }
 
-export interface ColumnLabel {
-  x: number;
-  y: number;
-  width: number;
-}
-
 export interface GalleryLayout {
   D: number;
   dividerX: number;
   dividerTop: number;
   dividerH: number;
-  modelsLabel: ColumnLabel;
-  physiciansLabel: ColumnLabel;
   models: Placed[];
   physicians: Placed[];
 }
@@ -112,12 +104,10 @@ export function layoutGallery(W: number, H: number, models: readonly Profile[], 
       if (Math.ceil(models.length / mCols) !== mRows || Math.ceil(physicians.length / pCols) !== pRows) continue;
       const wfit = (cols: number) => (colW - (cols - 1) * MIN_GAP) / cols;
       const extra = (lines: number, below: number) => lines * below + (lines - 1) * ROW_GAP;
-      const chrome = SECTION_H + GAP_LABEL;
-      const room = H - chrome;
       const Dh =
         mRows === pRows
-          ? (room - extra(mRows, Math.max(belowM, belowP))) / mRows
-          : Math.min((room - extra(mRows, belowM)) / mRows, (room - extra(pRows, belowP)) / pRows);
+          ? (H - extra(mRows, Math.max(belowM, belowP))) / mRows
+          : Math.min((H - extra(mRows, belowM)) / mRows, (H - extra(pRows, belowP)) / pRows);
       const D = Math.min(MAX_D, wfit(mCols), wfit(pCols), Dh);
       candidates.push({ D, mRows, pRows, mCols, pCols });
     }
@@ -146,9 +136,9 @@ export function layoutGallery(W: number, H: number, models: readonly Profile[], 
   const mUsed = pitch || mPitch;
   const pUsed = pitch || pPitch;
   const stack = (lines: number, rowPitch: number) => lines * rowPitch - ROW_GAP;
-  const contentH = SECTION_H + GAP_LABEL + Math.max(stack(best.mRows, mUsed), stack(best.pRows, pUsed));
+  const contentH = Math.max(stack(best.mRows, mUsed), stack(best.pRows, pUsed));
   const top = Math.max(0, (H - contentH) / 2);
-  const rowY = top + SECTION_H + GAP_LABEL;
+  const rowY = top;
 
   const place = (items: readonly Profile[], cols: number, originX: number, rowPitch: number): Placed[] => {
     const gap = gapFor(cols);
@@ -168,10 +158,8 @@ export function layoutGallery(W: number, H: number, models: readonly Profile[], 
   return {
     D,
     dividerX: leftX + colW + gutter / 2,
-    dividerTop: top,
-    dividerH: contentH,
-    modelsLabel: { x: leftX, y: top, width: colW },
-    physiciansLabel: { x: rightX, y: top, width: colW },
+    dividerTop: 0,
+    dividerH: top + contentH,
     models: place(models, best.mCols, leftX, mUsed),
     physicians: place(physicians, best.pCols, rightX, pUsed),
   };
@@ -295,24 +283,36 @@ export default function ModelsAndPhysicians({
     );
   };
 
+  const headings = ramp(e, 0, T.captionFadeMs);
+  const rule = ramp(e, T.flyMs, T.captionFadeMs);
+
   return (
     <div className="flex h-full w-full flex-col">
       {showHeader && <EndingHeader label="Models and physicians" />}
 
+      <div
+        className="relative grid shrink-0 grid-cols-2 items-center"
+        style={{ minHeight: TITLE_BAND, opacity: rowsOpacity }}
+        aria-hidden={q > 0.5}
+      >
+        <h2
+          className="text-center text-xl font-semibold leading-none tracking-tight text-[#1B2433] sm:text-2xl md:text-3xl"
+          style={{ opacity: headings }}
+        >
+          {MODELS_CAPTION}
+        </h2>
+        <h2
+          className="text-center text-xl font-semibold leading-none tracking-tight text-[#1B2433] sm:text-2xl md:text-3xl"
+          style={{ opacity: headings }}
+        >
+          {PHYSICIANS_CAPTION}
+        </h2>
+        <div aria-hidden className="absolute inset-y-0 left-1/2 w-px" style={{ background: NEUTRAL.axis, opacity: headings }} />
+      </div>
+
       <div ref={body} className="relative min-h-0 flex-1">
         {layout && (
           <div className="absolute inset-0" style={{ opacity: rowsOpacity }} aria-hidden={q > 0.5}>
-            <h2
-              className="absolute text-center font-mono text-[11px] uppercase leading-4 tracking-widest text-gray-400"
-              style={{
-                left: layout.modelsLabel.x,
-                top: layout.modelsLabel.y,
-                width: layout.modelsLabel.width,
-                opacity: ramp(e, T.flyMs, T.captionFadeMs),
-              }}
-            >
-              {MODELS_CAPTION}
-            </h2>
             <div
               aria-hidden
               className="absolute w-px"
@@ -321,20 +321,9 @@ export default function ModelsAndPhysicians({
                 top: layout.dividerTop,
                 height: layout.dividerH,
                 background: NEUTRAL.axis,
-                opacity: ramp(e, GALLERY_STARTS.physicians, T.captionFadeMs),
+                opacity: rule,
               }}
             />
-            <h2
-              className="absolute text-center font-mono text-[11px] uppercase leading-4 tracking-widest text-gray-400"
-              style={{
-                left: layout.physiciansLabel.x,
-                top: layout.physiciansLabel.y,
-                width: layout.physiciansLabel.width,
-                opacity: ramp(e, GALLERY_STARTS.physicians, T.captionFadeMs),
-              }}
-            >
-              {PHYSICIANS_CAPTION}
-            </h2>
 
             {layout.models.map((it, i) =>
               heldKeys.includes(it.profile.key)

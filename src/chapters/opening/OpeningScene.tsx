@@ -833,6 +833,13 @@ function ReservedValues({
   );
 }
 
+/** 0..1. True fills the leftover height; a fraction eases the button into that. */
+function growOf(grow?: boolean | number): number {
+  if (grow === true) return 1;
+  if (typeof grow === "number") return Math.min(1, Math.max(0, grow));
+  return 0;
+}
+
 /** The choice button at rest. `selected` locks in the choice a model landed on; `dim` lets a loss recede. */
 export function SettledChoice({
   label,
@@ -845,19 +852,21 @@ export function SettledChoice({
   selected?: number;
   /** 0..1, the choice that lost. */
   dim?: number;
-  /** Fill the height the card has left after the minimized case. */
-  grow?: boolean;
+  /** Fill the height the card has left after the minimized case. A fraction eases into that. */
+  grow?: boolean | number;
 }) {
   const s = Math.min(1, Math.max(0, selected));
   const d = Math.min(1, Math.max(0, dim));
-  const face = `flex h-full min-w-0 items-center justify-center rounded-[0.7em] border bg-white px-[0.85em] text-center ${grow ? "min-h-0 flex-1 py-[0.7em]" : "py-[0.4em]"}`;
-  if (s <= 0 && d <= 0) return <ChoiceFace label={label} selected={false} grow={grow} />;
+  const g = growOf(grow);
+  if (s <= 0 && d <= 0) return <ChoiceFace label={label} selected={false} grow={g} />;
   const neutral = `color-mix(in srgb, ${NEUTRAL.ink} 28%, white)`;
   return (
     <div
       aria-current={s >= 0.5 ? "true" : undefined}
-      className={face}
+      className={`flex h-full min-w-0 items-center justify-center rounded-[0.7em] border bg-white px-[0.85em] text-center ${g > 0 ? "min-h-0 flex-1" : ""}`}
       style={{
+        paddingTop: `${0.4 + 0.3 * g}em`,
+        paddingBottom: `${0.4 + 0.3 * g}em`,
         borderColor: `color-mix(in srgb, ${OPTION_ACCENT} ${s * 100}%, ${neutral})`,
         backgroundColor: `color-mix(in srgb, #ECEEF1 ${s * 100}%, #FFFFFF)`,
         boxShadow: s > 0 ? `0 0 0 ${1.5 * s}px ${OPTION_ACCENT}` : "0 1px 2px rgba(16,24,40,0.06)",
@@ -872,13 +881,16 @@ export function SettledChoice({
   );
 }
 
-function ChoiceFace({ label, selected, grow = false }: { label: ReactNode; selected: boolean; grow?: boolean }) {
+function ChoiceFace({ label, selected, grow = 0 }: { label: ReactNode; selected: boolean; grow?: number }) {
   const frame = selected ? OPTION_ACCENT : `color-mix(in srgb, ${NEUTRAL.ink} 28%, white)`;
+  const g = growOf(grow);
   return (
     <div
       aria-current={selected ? "true" : undefined}
-      className={`flex h-full min-w-0 items-center justify-center rounded-[0.7em] border bg-white px-[0.85em] text-center transition-colors duration-75 ease-out ${grow ? "min-h-0 flex-1 py-[0.7em]" : "py-[0.4em]"}`}
+      className={`flex h-full min-w-0 items-center justify-center rounded-[0.7em] border bg-white px-[0.85em] text-center transition-colors duration-75 ease-out ${g > 0 ? "min-h-0 flex-1" : ""}`}
       style={{
+        paddingTop: `${0.4 + 0.3 * g}em`,
+        paddingBottom: `${0.4 + 0.3 * g}em`,
         borderColor: frame,
         backgroundColor: selected ? "#F4F4F5" : "#FFFFFF",
         boxShadow: selected ? `0 0 0 1px ${OPTION_ACCENT}` : "0 1px 2px rgba(16,24,40,0.06)",
