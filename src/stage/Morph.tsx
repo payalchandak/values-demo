@@ -9,6 +9,7 @@ import {
   bentSegmentPath,
   centerMarkSize,
   frameFitScale,
+  heroFrame,
   clamp01,
   donutScene,
   GAP_DEG,
@@ -30,25 +31,42 @@ import { MORPH_TIMING, morphBeats } from "./morphBeats";
 const TAU = Math.PI * 2;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-/** Priority bars: thickness, row pitch and the longest the bar track gets, before scaling. */
-const BAR_THICK = 16;
-const BAR_PITCH = 40;
+/** Longest a priority bar's track gets, before scaling with the frame. */
 const BAR_TRACK_MAX = 300;
+/** Clearance between neighbouring bars. Grows a little with the bar itself. */
+const BAR_GAP = 16;
 
-/** How far the priority bars grow with the frame's width. Names, pitch and track all use it. */
+/** How far names and the track grow with the frame's width. */
 function barFrameScale(width: number): number {
   return Math.min(Math.max(width / 420, 1), 1.5);
 }
 
-/** Distance between the four priority rows for a frame of this width, before they stack. */
-function barRowPitch(width: number): number {
-  return BAR_PITCH * barFrameScale(width);
+/** Width of the ring in a frame of this size. The priority bars are this thick. */
+function barThickness(width: number, height: number): number {
+  return ringRadii(heroFrame(width, height).R).thick;
+}
+
+/** Room left between two bars of this thickness. */
+function barGap(thick: number): number {
+  return Math.max(BAR_GAP, thick * 0.2);
+}
+
+/**
+ * Distance between the four priority rows, before they stack. Wide enough
+ * that a bar as thick as the ring still clears its neighbours, and short
+ * enough that the outer bars stay inside the frame.
+ */
+function barRowPitch(width: number, height: number): number {
+  const thick = barThickness(width, height);
+  const wanted = thick + barGap(thick);
+  const maxPitch = Math.max(thick, (height - thick - 8) / 3);
+  return Math.min(wanted, maxPitch);
 }
 
 /** Y centre of each value row in a frame of this size, before the rows stack. */
 export function restingRowYs(width: number, height: number): number[] {
   const cy = height / 2;
-  const pitch = barRowPitch(width);
+  const pitch = barRowPitch(width, height);
   return VALUE_ORDER.map((_, i) => cy + (i - 1.5) * pitch);
 }
 
@@ -82,6 +100,7 @@ export default function Morph({
   shares,
   rowYs,
   chrome = true,
+  ring,
 }: {
   profile: Profile;
   elapsedMs: number;
@@ -106,6 +125,12 @@ export default function Morph({
    * the bands are still empty then, and they would clip the last value.
    */
   chrome?: boolean;
+  /**
+   * Frame of the donut these bars become. Their thickness is that ring's width.
+   * The vote chapter passes the scene zone: the bars sit in a narrower column,
+   * and the column's own ring is thinner than the donut.
+   */
+  ring?: { width: number; height: number };
 }) {
   useFontEpoch();
   const t = Math.max(0, elapsedMs);
@@ -148,6 +173,14 @@ export default function Morph({
     const resting = restingRowYs(W, H);
     const rowY = (i: number) => rowYs?.[i] ?? resting[i];
     const stripLeft = cx - C / 2;
+    // Match the donut these bars become. In this frame, that is `thick`.
+    const matched = ring && ring.width > 0 && ring.height > 0 ? barThickness(ring.width, ring.height) : thick;
+    const layoutYs = VALUE_ORDER.map((_, i) => rowY(i));
+    let rowGap = Infinity;
+    for (let i = 1; i < layoutYs.length; i++) rowGap = Math.min(rowGap, Math.abs(layoutYs[i] - layoutYs[i - 1]));
+    // The resting pitch leaves this clearance, so the ring's width fits. A short
+    // column keeps the bars inside the gap rather than letting them overlap.
+    const h0 = Math.min(matched, Math.max(8, rowGap - barGap(matched)));
 
     const bars = VALUE_ORDER.map((v, i) => {
       const span = spans[i];
@@ -155,7 +188,7 @@ export default function Morph({
       const x = lerp(barX, stripLeft + span.u0 * C, xP);
       const len = lerp(len0, (span.u1 - span.u0) * C, xP);
       const y = lerp(rowY(i), cy, yP);
-      const h = lerp(BAR_THICK * s, thick, easeInOut(stackP));
+      const h = lerp(h0, thick, easeInOut(stackP));
       return { v, i, x, len, y, h, rx: lerp(4, 0, easeInOut(stackP)) };
     });
 
@@ -226,7 +259,7 @@ export default function Morph({
                 {percentText(p[b.v])}
               </text>
             ))}
-            <text data-anchor="bar-subcaption" x={cx} y={rowY(3) + 36 * s} textAnchor="middle" fontSize={12 * f} fill={NEUTRAL.inkFaint}>
+            <text data-anchor="bar-subcaption" x={cx} y={rowY(3) + h0 / 2 + 14 * f} textAnchor="middle" fontSize={12 * f} fill={NEUTRAL.inkFaint}>
               {BAR_SUBCAPTION}
             </text>
           </g>

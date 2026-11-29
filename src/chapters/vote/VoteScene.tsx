@@ -502,6 +502,10 @@ export default function VoteScene({ elapsedMs, profile }: { elapsedMs: number; p
   const column = placement?.column;
   // The bars leave their column for the scene zone as the tally settles, so the last frame is the ring's first.
   const barsBox = layout && column ? lerpBox(column, layout.zone, side ? regroup : settle) : null;
+  // The column is narrower than the donut, so its own ring is thinner. The bars take the donut's width.
+  const ring = layout
+    ? { width: layout.zone.w, height: heroSplit(layout.zone.w, layout.zone.h).donutH }
+    : undefined;
   const rows = layout && placement && barsBox ? valueRows(layout, placement, barsBox, regroup) : null;
 
   // Shown cases send the winning choice's judgments, one value at a time, from the lit pill.
@@ -568,6 +572,7 @@ export default function VoteScene({ elapsedMs, profile }: { elapsedMs: number; p
             rowYs={rows?.frame}
             // Spread rows use the whole column. The label bands are empty here, and they clip Justice.
             chrome={!rows}
+            ring={side ? ring : undefined}
           />
         </div>
         <div
