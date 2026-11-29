@@ -131,8 +131,8 @@ function placeIcon(root: HTMLElement, icon: HTMLElement, plan: IconPlan) {
 function Headline({ state }: { state: HeadlineState }) {
   return (
     <div
-      className="grid shrink-0 place-items-center px-12 text-center text-xl font-semibold leading-snug tracking-tight text-[#1B2433] sm:text-2xl md:text-3xl"
-      style={{ minHeight: "4.5rem" }}
+      className="grid shrink-0 place-items-center px-12 text-center font-semibold leading-snug tracking-tight text-[#1B2433]"
+      style={{ minHeight: "4.75rem", fontSize: "clamp(1.75rem, 2.5vw, 2.75rem)" }}
     >
       <span className="col-start-1 row-start-1 text-balance" style={{ opacity: 1 - state.mix }} aria-hidden>
         {state.previous}

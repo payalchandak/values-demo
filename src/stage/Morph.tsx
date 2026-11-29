@@ -70,7 +70,7 @@ export function restingRowYs(width: number, height: number): number[] {
   return VALUE_ORDER.map((_, i) => cy + (i - 1.5) * pitch);
 }
 
-const NAME_FS = 14;
+const NAME_FS = 20;
 const PERCENT_FS = 13;
 const INSET = 8;
 const GAP = 8;

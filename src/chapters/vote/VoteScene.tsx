@@ -30,8 +30,12 @@ const SETTLE_AT = beatStart(casesBeats, "settle");
 const TOP_GAP = 8;
 const BOTTOM_GAP = 12;
 const NAMES_GAP = 22;
-/** Side by side: the bars' column keeps at least this much width. The card takes the rest. */
-const COLUMN_MIN = 230;
+/** Side by side: the bars keep this share of the width, within these limits. */
+const BARS_SHARE = 0.36;
+const BARS_MIN = 360;
+const BARS_MAX = 640;
+/** The card stays inside this much of the scene, so it does not tower over the title and the bars. */
+const CARD_HEIGHT_SHARE = 0.78;
 /** How far past the card a judgment travels before it bends toward its bar, in px. */
 const EXIT_PX = 36;
 const COLUMN_GAP = 24;
@@ -234,11 +238,11 @@ function fillSlot(card: Box, edge: number, scale: number, slotTop: number, slotH
 }
 
 /**
- * The minimized case and the two options fill the scene. On a wide viewport
- * they take the full height on the left and every pixel of width the bars do
- * not need. On a narrow one they take the full width, and the bars keep a
- * short band underneath. The scale is not capped at the card's natural size:
- * a phone has no spare margin to leave unread.
+ * The minimized case and the two options sit beside the bars on a wide viewport.
+ * The bars keep a real share of the width, and the card scales only enough to
+ * fit that row. It does not grow to fill the scene: that made the case dwarf
+ * the title and the bars. On a narrow viewport the card takes the width and
+ * the bars keep a short band underneath.
  */
 function place(layout: Layout): Placement {
   const { card, root, font } = layout;
@@ -254,20 +258,25 @@ function place(layout: Layout): Placement {
   }
   const edge = STACK_EM * font;
   const availW = root.w;
-  const roomW = availW - COLUMN_GAP - COLUMN_MIN;
-  const sideSlotH = root.h - TOP_GAP - BOTTOM_GAP;
-  const sideScale = Math.min(sideSlotH / (card.h + edge), roomW / card.w);
+  const barsW = Math.min(BARS_MAX, Math.max(BARS_MIN, availW * BARS_SHARE));
+  const roomW = availW - COLUMN_GAP - barsW;
+  const maxCardH = (root.h - TOP_GAP - BOTTOM_GAP) * CARD_HEIGHT_SHARE;
+  const sideScale = Math.min(maxCardH / (card.h + edge), roomW / card.w);
 
   if (sideScale >= MIN_SIDE_SCALE && roomW > 0) {
-    const filled = fillSlot(card, edge, sideScale, TOP_GAP, sideSlotH);
     const visualW = card.w * sideScale;
+    const bodyH = card.h * sideScale;
+    const blockH = (card.h + edge) * sideScale;
+    const bodyTop = Math.max(TOP_GAP, (root.h - blockH) / 2) + edge * sideScale;
+    const groupW = visualW + COLUMN_GAP + barsW;
+    const groupLeft = Math.max(0, (availW - groupW) / 2);
     return {
-      column: { left: visualW + COLUMN_GAP, top: 0, w: Math.max(COLUMN_MIN, availW - COLUMN_GAP - visualW), h: root.h },
+      column: { left: groupLeft + visualW + COLUMN_GAP, top: bodyTop, w: barsW, h: bodyH },
       scale: sideScale,
-      centre: { x: visualW / 2, y: filled.top + filled.visualH / 2 },
+      centre: { x: groupLeft + visualW / 2, y: bodyTop + bodyH / 2 },
       side: true,
-      layoutH: filled.layoutH,
-      visualH: filled.visualH,
+      layoutH: card.h,
+      visualH: bodyH,
     };
   }
 

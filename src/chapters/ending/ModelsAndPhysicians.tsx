@@ -16,18 +16,19 @@ export const PHYSICIANS_CAPTION = "Doctors";
 /*  Layout                                                                    */
 /* -------------------------------------------------------------------------- */
 
-const MAX_D = 150;
+/** Ceiling so a very tall frame does not draw a few enormous rings. Wide frames still grow well past the old 150px cap. */
+const MAX_D = 280;
 /** Compact donuts are never smaller than this. */
 const MIN_D = 56;
-const MIN_GAP = 8;
-const MAX_GAP = 28;
-const ROW_GAP = 14;
+const MIN_GAP = 10;
+/** Resting gap between rows, before leftover height is shared out. */
+const ROW_GAP = 18;
 /** Name under a model ring. Doctors have nothing under the ring. */
-const MODEL_BELOW = 22;
-/** Room for the column titles. They are labels, smaller than the closing question. */
-const TITLE_BAND = "3rem";
+const MODEL_BELOW = 32;
+/** Room for the column titles. */
+const TITLE_BAND = "4.75rem";
 const TITLE_CLASS =
-  "block text-balance text-center font-semibold leading-[1.08] tracking-tight text-[#1B2433] text-[clamp(1.125rem,3.6cqi,1.875rem)]";
+  "block text-balance text-center font-semibold leading-[1.05] tracking-tight text-[#1B2433] text-[clamp(1.75rem,5.8cqi,3.25rem)]";
 /** Inset of each column from the frame edge. */
 const PAD_X = 4;
 /** Width reserved for the rule and the air on either side of it. */
@@ -97,24 +98,39 @@ export function layoutGallery(W: number, H: number, models: readonly Profile[], 
   }
   const shown = (c: Wrap) => Math.min(c.D, MAX_D);
   const heightOf = (c: Wrap) => Math.max(c.mRows, c.pRows);
+  // A short last row (5 then 4) reads as unfinished next to a full grid.
+  const ragged = (c: Wrap) =>
+    (c.mRows * c.mCols > models.length ? 1 : 0) + (c.pRows * c.pCols > physicians.length ? 1 : 0);
   const best = candidates.reduce((a, b) => {
-    // Keep the rings as large as the frame allows. A shorter stack wins only
-    // when both already reach the same size, so the columns still read as a pair.
-    if (Math.abs(shown(a) - shown(b)) > 0.5) return shown(a) > shown(b) ? a : b;
+    // Keep the rings as large as the frame allows. A full grid wins a near tie,
+    // then the shorter stack, so the two columns still read as a pair.
+    if (Math.abs(shown(a) - shown(b)) > 12) return shown(a) > shown(b) ? a : b;
+    if (ragged(a) !== ragged(b)) return ragged(a) < ragged(b) ? a : b;
     if (heightOf(a) !== heightOf(b)) return heightOf(a) < heightOf(b) ? a : b;
     return a.mRows + a.pRows <= b.mRows + b.pRows ? a : b;
   });
   const D = Math.max(Math.min(best.D, MAX_D), MIN_D);
 
-  const gapFor = (cols: number) => (cols > 1 ? Math.min(Math.max((colW - cols * D) / (cols - 1), MIN_GAP), MAX_GAP) : 0);
+  // A row always spans its column. Leftover width becomes the gap, so three
+  // rings spread across the same width as four instead of sitting in a clump.
+  const gapFor = (cols: number) => (cols > 1 ? Math.max((colW - cols * D) / (cols - 1), MIN_GAP) : 0);
   const mPitch = D + MODEL_BELOW + ROW_GAP;
   const pPitch = D + ROW_GAP;
   // Matching row counts share a pitch so rings line up across the rule.
   const pitch = best.mRows === best.pRows ? Math.max(mPitch, pPitch) : 0;
-  const mUsed = pitch || mPitch;
-  const pUsed = pitch || pPitch;
+  let mUsed = pitch || mPitch;
+  let pUsed = pitch || pPitch;
   const stack = (lines: number, rowPitch: number) => lines * rowPitch - ROW_GAP;
-  const contentH = Math.max(stack(best.mRows, mUsed), stack(best.pRows, pUsed));
+  let contentH = Math.max(stack(best.mRows, mUsed), stack(best.pRows, pUsed));
+  // Share leftover height into the row gaps, up to a point, so the grid fills
+  // the frame instead of floating as a tight block.
+  const gaps = Math.max(best.mRows, best.pRows) - 1;
+  if (gaps > 0 && contentH < H) {
+    const grow = Math.min((H - contentH) / gaps, D * 0.42);
+    mUsed += grow;
+    pUsed += grow;
+    contentH += gaps * grow;
+  }
   const top = Math.max(0, (H - contentH) / 2);
   const rowY = top;
 
@@ -250,7 +266,10 @@ export default function ModelsAndPhysicians({
           />
         </div>
         {isModel && (
-          <span className="mt-1.5 whitespace-nowrap text-xs font-semibold text-[#1B2433]" style={{ opacity }}>
+          <span
+            className="mt-1.5 whitespace-nowrap font-semibold leading-none text-[#1B2433]"
+            style={{ opacity, fontSize: Math.max(13, Math.round(layout!.D * 0.105)) }}
+          >
             {profile.displayName}
           </span>
         )}
