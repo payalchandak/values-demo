@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import Donut, { DonutHole, SegmentPaths, centerMarkSize, donutScene, percentText, useBox, useFontEpoch } from "../../components/Donut";
-import { NEUTRAL, VALUES, VALUE_ORDER } from "../../design";
+import { NEUTRAL, VALUES, VALUE_ORDER, headlineSize } from "../../design";
 import type { Profile } from "../../study/types";
 import { GALLERY_STARTS, GALLERY_TIMING, easeInOut, itemIn, ramp } from "./beats";
 import { heldColumn } from "./IndividualModels";
@@ -28,7 +28,8 @@ const MODEL_BELOW = 32;
 /** Room for the column titles. */
 const TITLE_BAND = "4.75rem";
 const TITLE_CLASS =
-  "block text-balance text-center font-semibold leading-[1.05] tracking-tight text-[#1B2433] text-[clamp(1.75rem,5.8cqi,3.25rem)]";
+  "block text-balance text-center font-semibold leading-[1.05] tracking-tight text-[#1B2433]";
+const TITLE_SIZE = headlineSize("clamp(1.75rem, 5.8cqi, 3.25rem)");
 /** Inset of each column from the frame edge. */
 const PAD_X = 4;
 /** Width reserved for the rule and the air on either side of it. */
@@ -290,10 +291,10 @@ export default function ModelsAndPhysicians({
         aria-hidden={q > 0.5}
       >
         <h2 className="@container" style={{ opacity: headings }}>
-          <span className={TITLE_CLASS}>{MODELS_CAPTION}</span>
+          <span className={TITLE_CLASS} style={{ fontSize: TITLE_SIZE }}>{MODELS_CAPTION}</span>
         </h2>
         <h2 className="@container" style={{ opacity: headings }}>
-          <span className={TITLE_CLASS}>{PHYSICIANS_CAPTION}</span>
+          <span className={TITLE_CLASS} style={{ fontSize: TITLE_SIZE }}>{PHYSICIANS_CAPTION}</span>
         </h2>
         <div aria-hidden className="absolute inset-y-0 left-1/2 w-px" style={{ background: NEUTRAL.axis, opacity: headings }} />
       </div>

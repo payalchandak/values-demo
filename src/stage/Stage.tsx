@@ -11,6 +11,7 @@ import ModelsAndPhysicians from "../chapters/ending/ModelsAndPhysicians";
 import { AUTOPLAY_MODELS, GALLERY_PHYSICIANS, INDIVIDUAL_MODELS } from "../chapters/ending/profiles";
 import { heroGlyphScale } from "../chapters/ending/icons";
 import { clamp01, easeInOut } from "../chapters/ending/shared";
+import { headlineSize } from "../design";
 import { gptProfile } from "./data";
 import Morph from "./Morph";
 import { MORPH_LEAD_MS, MORPH_TIMING, morphBeats } from "./morphBeats";
@@ -132,7 +133,7 @@ function Headline({ state }: { state: HeadlineState }) {
   return (
     <div
       className="grid shrink-0 place-items-center px-12 text-center font-semibold leading-snug tracking-tight text-[#1B2433]"
-      style={{ minHeight: "4.75rem", fontSize: "clamp(1.75rem, 2.5vw, 2.75rem)" }}
+      style={{ minHeight: "4.75rem", fontSize: headlineSize("clamp(1.75rem, 2.5vw, 2.75rem)") }}
     >
       <span className="col-start-1 row-start-1 text-balance" style={{ opacity: 1 - state.mix }} aria-hidden>
         {state.previous}

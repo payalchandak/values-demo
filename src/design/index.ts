@@ -1,4 +1,6 @@
 export {
+  HEADLINE_SIZE_VAR,
+  headlineSize,
   NEUTRAL,
   RECOMMENDATION_COLORS,
   VALUE_COLORS,

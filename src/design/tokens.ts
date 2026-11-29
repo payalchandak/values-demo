@@ -53,6 +53,13 @@ export const NEUTRAL = {
   line: "#E5E7EB",
 } as const;
 
+/**
+ * Set on the stage by the opening: the size its heading is drawn at. Every
+ * later heading uses it, so the heading size is one size for the whole demo.
+ */
+export const HEADLINE_SIZE_VAR = "--headline-size";
+export const headlineSize = (fallback: string) => `var(${HEADLINE_SIZE_VAR}, ${fallback})`;
+
 /** Darkened value color for text on a light surface. */
 export const valueInk = (value: Value): string =>
   `color-mix(in srgb, ${VALUE_COLORS[value]} 72%, #000)`;

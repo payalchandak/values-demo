@@ -5,6 +5,7 @@ import neuripsLogo from "../../assets/neurips-logo.svg";
 import openaiLogo from "../../assets/providers/openai.svg";
 import {
   FADE_MS,
+  HEADLINE_SIZE_VAR,
   MOVE_MS,
   NEUTRAL,
   RECOMMENDATION_COLORS,
@@ -1455,6 +1456,13 @@ export default function OpeningScene({
       const liveFit = Math.min(byW, availH / liveH);
       const fill = Math.max(1, Math.min(dilemmaFill, liveFit));
       scale = locked ? 1 : fill;
+      // The later chapters' headings match the disagreement heading as drawn at the dilemma's scale.
+      const fs = parseFloat(root.style.getPropertyValue("--fs")) || 16;
+      const headingPx = `${Math.round(parseFloat(HEADLINES[2].size) * fs * Math.max(1, dilemmaFill) * 10) / 10}px`;
+      const stage = root.closest<HTMLElement>("[data-stage]");
+      if (stage && stage.style.getPropertyValue(HEADLINE_SIZE_VAR) !== headingPx) {
+        stage.style.setProperty(HEADLINE_SIZE_VAR, headingPx);
+      }
     }
     const next = Math.round(scale * 1000) / 1000;
     const transform = next === 1 ? "" : `scale(${next})`;
