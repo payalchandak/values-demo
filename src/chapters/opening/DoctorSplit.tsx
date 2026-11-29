@@ -50,7 +50,7 @@ export function PhysicianVotes({ index, enterOf }: { index: 0 | 1; enterOf: (vot
         {shown}
       </span>
       <span style={{ fontSize: "1.35em", opacity: 0.45 }}>/{PHYSICIAN_VOTE_COUNT}</span>
-      <span className="font-medium" style={{ marginLeft: "0.4em", fontSize: "1.05em" }}>
+      <span style={{ marginLeft: "0.4em", fontSize: "1.35em", opacity: 0.45 }}>
         doctors
       </span>
     </p>
