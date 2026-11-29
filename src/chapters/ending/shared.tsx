@@ -11,8 +11,13 @@ import { paperName } from "./profiles";
 export const NAME_LEADING = 1.08;
 const NAME_WEIGHT = 600;
 const NAME_PAD = 16;
+/**
+ * A caption under the ring. The band under a narrow ring is tall, and the
+ * type must not grow to fill it.
+ */
+const NAME_MAX = 26;
 
-/** Largest font whose wrapped lines fit the box under the ring. */
+/** Largest font whose wrapped lines fit the box under the ring, capped at a caption. */
 export function nameFontSize(text: string, width: number, height: number): number {
   const maxWidth = width - NAME_PAD;
   if (!(maxWidth >= 8) || !(height >= 8)) return 0;
@@ -32,7 +37,7 @@ export function nameFontSize(text: string, width: number, height: number): numbe
     return widest <= maxWidth && lines.length * fontSize * NAME_LEADING <= height;
   };
   let lo = 0;
-  let hi = height / NAME_LEADING;
+  let hi = Math.min(height / NAME_LEADING, NAME_MAX);
   for (let i = 0; i < 14; i++) {
     const mid = (lo + hi) / 2;
     if (fits(mid)) lo = mid;
@@ -108,7 +113,7 @@ export function ModelMark({
   return <ProviderIcon src={logo.src} alt={logo.alt} size={size} glyphScale={scale} />;
 }
 
-/** Table 8 name under a hero donut. `size` is the largest font the leftover band allows. */
+/** Table 8 name under a hero donut. `size` is the caption that fits the column. */
 export function ModelName({ profile, large = false, size = 0 }: { profile: Profile; large?: boolean; size?: number }) {
   if (!large) {
     return <span className="text-sm font-semibold text-[#1B2433]">{paperName(profile)}</span>;
