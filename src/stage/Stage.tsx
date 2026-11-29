@@ -1,18 +1,16 @@
 import { useLayoutEffect, useRef } from "react";
 import type { ChapterContext } from "../types";
-import { beatStart, chapterDuration } from "../types";
+import { beatStart } from "../types";
 import ProviderIcon from "../components/ProviderIcon";
 import openaiLogo from "../assets/providers/openai.svg";
 import OpeningScene from "../chapters/opening/OpeningScene";
 import { markSpinDeg, modelHandoff } from "../chapters/opening/timeline";
 import VoteScene from "../chapters/vote/VoteScene";
-import { casesBeats } from "../chapters/cases/beats";
 import IndividualModels from "../chapters/ending/IndividualModels";
 import ModelsAndPhysicians from "../chapters/ending/ModelsAndPhysicians";
 import { AUTOPLAY_MODELS, GALLERY_PHYSICIANS, INDIVIDUAL_MODELS } from "../chapters/ending/profiles";
 import { heroGlyphScale } from "../chapters/ending/icons";
 import { clamp01, easeInOut } from "../chapters/ending/shared";
-import { FADE_MS } from "../design/motion";
 import { gptProfile } from "./data";
 import Morph from "./Morph";
 import { MORPH_LEAD_MS, MORPH_TIMING, morphBeats } from "./morphBeats";
@@ -26,8 +24,6 @@ import {
 } from "./plan";
 
 const ICON_SIZE = 40;
-/** Hand-off cross-fade: the previous chapter's last frame fades out over the start of the next. */
-const GHOST_MS = FADE_MS;
 
 const ramp = (t: number, a: number, b: number) => (b <= a ? (t >= b ? 1 : 0) : clamp01((t - a) / (b - a)));
 
@@ -152,8 +148,6 @@ function Headline({ state }: { state: HeadlineState }) {
 /*  Stage                                                                     */
 /* -------------------------------------------------------------------------- */
 
-const CASES_END = chapterDuration({ beats: casesBeats });
-
 /**
  * The one stage every chapter renders into. It is a single component, never
  * keyed by chapter, so it stays mounted from the first frame to the last:
@@ -208,18 +202,7 @@ export default function Stage({ segment, ctx }: { segment: SegmentId; ctx: Chapt
 
             {segment === "individual-models" &&
               (e < MORPH_LEAD_MS ? (
-                <>
-                  <Morph profile={gptProfile} elapsedMs={e} numbers={0} />
-                  {e < GHOST_MS && (
-                    <div
-                      aria-hidden
-                      className="pointer-events-none absolute inset-0 bg-canvas"
-                      style={{ opacity: 1 - e / GHOST_MS }}
-                    >
-                      <VoteScene elapsedMs={CASES_END} profile={gptProfile} />
-                    </div>
-                  )}
-                </>
+                <Morph profile={gptProfile} elapsedMs={e} numbers={0} />
               ) : (
                 <IndividualModels
                   models={INDIVIDUAL_MODELS}

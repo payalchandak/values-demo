@@ -11,6 +11,7 @@ import {
   frameFitScale,
   clamp01,
   donutScene,
+  GAP_DEG,
   measureText,
   percentText,
   ringRadii,
@@ -24,7 +25,7 @@ import { easeInOut, ModelMark, ModelName, nameFontSize } from "../chapters/endin
 import { NEUTRAL, VALUES, VALUE_ORDER } from "../design";
 import type { Profile, Value } from "../study/types";
 import { beatStart } from "../types";
-import { MORPH_HANDOFF_MS, MORPH_TIMING, morphBeats } from "./morphBeats";
+import { MORPH_TIMING, morphBeats } from "./morphBeats";
 
 const TAU = Math.PI * 2;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -68,8 +69,8 @@ const at = (name: string) => beatStart(morphBeats, name);
  * in the hole once the ring has settled. The last frame is the hero donut, drawn by the same functions
  * the hero uses, in the same frame.
  *
- * The vote chapter also draws this at MORPH_HANDOFF_MS with `shares` to grow
- * its tally in, so the first frame here is exactly where that chapter ends.
+ * The vote chapter draws this same pose, with `shares`, as its last frame,
+ * so the first frame here is exactly where that chapter ends.
  */
 export default function Morph({
   profile,
@@ -114,15 +115,15 @@ export default function Morph({
   const H = donutH;
 
   const p = profile.priorities;
-  const enter = clamp01(t / MORPH_HANDOFF_MS);
   const stackP = clamp01((t - at("stack")) / MORPH_TIMING.stackMs);
-  // Bars first spread into their end-to-end places (staircase), then drop into one row.
-  const xP = easeInOut(clamp01(stackP / 0.6));
-  const yP = easeInOut(clamp01((stackP - 0.6) / 0.4));
+  // Spread and drop together. Dropping first piles the short bars onto the
+  // long one; spreading first leaves the short leading bar stranded above the strip.
+  const xP = easeInOut(stackP);
+  const yP = easeInOut(stackP);
   const bendP = easeInOut(clamp01((t - at("bend")) / MORPH_TIMING.bendMs));
   // The name arrives with the ring, not after it has already settled.
   const labelP = bendP;
-  const textOpacity = 1 - clamp01(xP * 2.5);
+  const textOpacity = 1 - clamp01(stackP * 2.5);
   const nameOpacity = textOpacity * names;
   const numberOpacity = textOpacity * numbers;
 
@@ -133,7 +134,9 @@ export default function Morph({
     const { cx, cy, R } = scene;
     const { rMid, thick } = ringRadii(R);
     const C = TAU * rMid;
-    const spans = ringSpans(p);
+    // The straight strip is flush. The donut's gaps open as the strip bends,
+    // so the short leading bar does not sit detached from the rest.
+    const spans = ringSpans(p, GAP_DEG * bendP);
     // Bar layout, centered on the frame.
     const s = barFrameScale(W);
     const f = Math.min(s, 1.25);
@@ -185,7 +188,6 @@ export default function Morph({
         height={H}
         viewBox={`0 0 ${W} ${H}`}
         className="absolute inset-0 block"
-        style={enter < 1 ? { opacity: enter } : undefined}
         data-testid="morph-svg"
       >
         <g transform={shapeTransform}>
@@ -205,7 +207,7 @@ export default function Morph({
                 key={b.v}
                 data-anchor={`bar-name-${b.v}`}
                 x={barX - GAP}
-                y={rowY(b.i)}
+                y={b.y}
                 dy="0.35em"
                 textAnchor="end"
                 fontSize={NAME_FS * f}
@@ -220,7 +222,7 @@ export default function Morph({
         {numberOpacity > 0 && (
           <g style={{ opacity: numberOpacity }} fontFamily={FONT_STACK}>
             {bars.map((b) => (
-              <text key={b.v} x={barX + Math.max(0, shares ? shares[b.v] : p[b.v]) * track * barGrow + GAP} y={rowY(b.i)} dy="0.35em" fontSize={PERCENT_FS * f} fill={DONUT_MUTED}>
+              <text key={b.v} x={barX + Math.max(0, shares ? shares[b.v] : p[b.v]) * track * barGrow + GAP} y={b.y} dy="0.35em" fontSize={PERCENT_FS * f} fill={DONUT_MUTED}>
                 {percentText(p[b.v])}
               </text>
             ))}

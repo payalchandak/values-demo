@@ -76,9 +76,9 @@ export interface Span {
   u1: number;
 }
 
-/** Segment spans: the first starts at 12 o'clock, a gap follows each one. */
-export function ringSpans(p: Priorities): Span[] {
-  const gap = GAP_DEG / 360;
+/** Segment spans: the first starts at 12 o'clock, a gap follows each one. `gapDeg` 0 is a flush strip. */
+export function ringSpans(p: Priorities, gapDeg = GAP_DEG): Span[] {
+  const gap = gapDeg / 360;
   const usable = 1 - VALUE_ORDER.length * gap;
   let u = 0;
   return VALUE_ORDER.map((value) => {

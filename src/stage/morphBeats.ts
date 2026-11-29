@@ -6,10 +6,11 @@ import type { Beat } from "../types";
  * not its own chapter: the cases chapter hands straight to the donut. Every
  * visual in `Morph` is a pure function of the time passed in.
  *
- * The bars do not rest in one horizontal line. They sweep through that strip
- * and bend into the ring.
+ * The bars drop onto one row as they sweep into the strip, then bend into
+ * the ring. Drop and spread happen together, so no bar is left sitting on
+ * another or stranded above the strip.
  *
- *   bars    the four priority bars, only through the handoff cross-fade
+ *   bars    the four priority bars, held across the chapter boundary
  *   stack   the bars sweep into a strip as long as the ring's circumference
  *   bend    the strip bends into the ring, first segment starting at 12 o'clock.
  *           The model name fades in under the ring across this same beat.
@@ -17,7 +18,7 @@ import type { Beat } from "../types";
  *   end     the hero donut, where the first model's hold begins
  */
 export const MORPH_TIMING = {
-  /** The handoff frame is still this pose. Stacking starts as the cross-fade ends. */
+  /** The handoff frame is still this pose. Stacking starts once the chapter has settled in. */
   holdMs: FADE_MS,
   /** Sweep into the strip. The horizontal line is passed through, not held. */
   stackMs: 380,

@@ -12,13 +12,13 @@ import {
   LAND_MS,
   SETTLE_MS,
   SHRINK_MS,
+  SKIP_START,
   VOTE_FLY_MS,
   casesBeats,
   isFast,
   landAt,
   valueLandAt,
   valueVoteAt,
-  voteAt,
 } from "../cases/beats";
 import { castsVote, SHOWN_BAR, votesOf } from "../cases/votes";
 import { RelationPill } from "../opening/OpeningScene";
@@ -446,25 +446,28 @@ export default function VoteScene({ elapsedMs, profile }: { elapsedMs: number; p
   const regroup = easeInOut(ramp(t, SETTLE_AT + SETTLE_MS * 0.25, SETTLE_AT + SETTLE_MS));
 
   // Bars rest at a quarter, so a promote can lengthen one and a violate can shorten it.
-  // Watched cases take a full step; the signed tally of every case tugs more gently,
-  // and the settle eases from there into the fitted priorities.
+  // The three watched cases take a full step. From the flash on, those bars ease
+  // to the fitted priorities, so a length does not jump as the ring begins.
   const p = profile.priorities;
   const settle = easeInOut(ramp(t, SETTLE_AT, SETTLE_AT + SETTLE_MS));
+  const fastMix = easeInOut(ramp(t, SKIP_START, landAt(CARDS.length - 1)));
+  const mix = Math.max(fastMix, settle);
   const running = Object.fromEntries(VALUE_ORDER.map((v) => [v, 0])) as Record<Value, number>;
   const shown = Object.fromEntries(VALUE_ORDER.map((v) => [v, 0])) as Record<Value, number>;
   CARDS.forEach((card, i) => {
+    if (isFast(i)) return;
     VALUE_ORDER.forEach((v, k) => {
-      const arrive = isFast(i) ? landAt(i) : valueLandAt(i, k);
-      const begin = isFast(i) ? voteAt(i) : arrive - LAND_MS;
+      const arrive = valueLandAt(i, k);
+      const begin = arrive - LAND_MS;
       const w = smooth(ramp(t, begin, arrive));
       running[v] += VOTES[i][v] * w;
-      if (!isFast(i) && castsVote(card, v)) shown[v] += Math.sign(VOTES[i][v]) * SHOWN_BAR * w;
+      if (castsVote(card, v)) shown[v] += Math.sign(VOTES[i][v]) * SHOWN_BAR * w;
     });
   });
   const shares = Object.fromEntries(
     VALUE_ORDER.map((v) => {
       const fromRest = BAR_REST * namesIn + shown[v] + (running[v] / TOP_TOTAL) * REGRESSION_ROOM;
-      return [v, lerp(clamp01(fromRest), p[v], settle)];
+      return [v, lerp(clamp01(fromRest), p[v], mix)];
     }),
   ) as Record<Value, number>;
 
