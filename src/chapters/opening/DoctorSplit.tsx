@@ -1,4 +1,4 @@
-import PhysicianIcon from "./PhysicianIcon";
+import { CHARCOAL } from "./charcoal";
 
 /**
  * ILLUSTRATIVE ONLY. These counts are made up to show that physicians disagree.
@@ -10,7 +10,7 @@ export const PHYSICIAN_VOTE_COUNT = ILLUSTRATIVE_PHYSICIAN_VOTES.choice1 + ILLUS
 
 /**
  * Fixed vote order: the two sides alternate so both grow together, and the
- * side with the extra icon gets the last one. Entry i is the side of vote i.
+ * side with the extra vote gets the last one. Entry i is the side of vote i.
  */
 const VOTE_ORDER: readonly (0 | 1)[] = (() => {
   const left: number[] = [ILLUSTRATIVE_PHYSICIAN_VOTES.choice1, ILLUSTRATIVE_PHYSICIAN_VOTES.choice2];
@@ -31,26 +31,28 @@ const VOTES_BY_SIDE: readonly (readonly number[])[] = [0, 1].map((s) =>
 );
 
 /**
- * Physician icons under one option. Every icon is laid out from the start, so
- * nothing moves as they arrive; each fades in at the 0..1 `enterOf(vote)` gives it.
+ * "12/25 doctors" under one option. The count steps up on the same vote clock
+ * the icons used, and the line keeps a fixed width so the buttons stay put.
  */
 export function PhysicianVotes({ index, enterOf }: { index: 0 | 1; enterOf: (vote: number) => number }) {
-  const count = ILLUSTRATIVE_PHYSICIAN_VOTES[index === 0 ? "choice1" : "choice2"];
+  const votes = VOTES_BY_SIDE[index];
+  const present = votes.reduce((n, vote) => n + enterOf(vote), 0);
+  const shown = present <= 0 ? 0 : Math.max(1, Math.min(votes.length, Math.round(present)));
   return (
-    <div
+    <p
       role="img"
-      aria-label={`${count} physicians`}
-      className="mx-auto flex w-full flex-wrap justify-center gap-x-[0.3em] gap-y-[0.3em]"
-      style={{ fontSize: "1.6em", maxWidth: "9.1em" }}
+      aria-hidden={present <= 0}
+      aria-label={`${shown} of ${PHYSICIAN_VOTE_COUNT} doctors`}
+      className="mx-auto text-center font-semibold tabular-nums leading-none"
+      style={{ color: CHARCOAL, opacity: Math.min(1, present) }}
     >
-      {VOTES_BY_SIDE[index].map((vote) => {
-        const p = enterOf(vote);
-        return (
-          <span key={vote} className="block" style={{ opacity: p }}>
-            <PhysicianIcon />
-          </span>
-        );
-      })}
-    </div>
+      <span className="inline-block text-right" style={{ minWidth: "2ch", fontSize: "2.15em", letterSpacing: "-0.03em" }}>
+        {shown}
+      </span>
+      <span style={{ fontSize: "1.35em", opacity: 0.45 }}>/{PHYSICIAN_VOTE_COUNT}</span>
+      <span className="font-medium" style={{ marginLeft: "0.4em", fontSize: "1.05em" }}>
+        doctors
+      </span>
+    </p>
   );
 }
