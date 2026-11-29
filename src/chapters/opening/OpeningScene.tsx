@@ -822,8 +822,16 @@ function ReservedValues({
   return (
     <div className="relative w-full" style={{ minHeight: slot > 0 ? slot : undefined }}>
       {showVotes && (
-        <div ref={voteRef} style={{ opacity: 1 - fade }} aria-hidden={fade >= 1}>
-          <PhysicianVotes index={index} enterOf={(i) => voteEnter(votes, i)} />
+        // The labels already hold this room. The count sits in the middle of it,
+        // so the space under the button is not all left below the line.
+        <div
+          className="flex items-center justify-center"
+          style={{ opacity: 1 - fade, minHeight: slot > 0 ? slot : undefined }}
+          aria-hidden={fade >= 1}
+        >
+          <div ref={voteRef}>
+            <PhysicianVotes index={index} enterOf={(i) => voteEnter(votes, i)} />
+          </div>
         </div>
       )}
       <div ref={labelRef} className={showVotes ? "absolute inset-x-0 top-0 w-full" : undefined}>

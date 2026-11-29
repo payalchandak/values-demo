@@ -43,8 +43,8 @@ export function PhysicianVotes({ index, enterOf }: { index: 0 | 1; enterOf: (vot
       role="img"
       aria-hidden={present <= 0}
       aria-label={`${shown} of ${PHYSICIAN_VOTE_COUNT} doctors`}
-      className="mx-auto text-center font-semibold tabular-nums leading-none"
-      style={{ color: CHARCOAL, opacity: Math.min(1, present) }}
+      className="mx-auto whitespace-nowrap text-center font-semibold tabular-nums leading-none"
+      style={{ color: CHARCOAL, opacity: Math.min(1, present), fontSize: "1.8em" }}
     >
       <span className="inline-block text-right" style={{ minWidth: "2ch", fontSize: "2.15em", letterSpacing: "-0.03em" }}>
         {shown}
