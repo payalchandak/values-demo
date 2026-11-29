@@ -218,7 +218,6 @@ export default function Stage({ segment, ctx }: { segment: SegmentId; ctx: Chapt
                 heldKeys={INDIVIDUAL_MODELS.map((m) => m.key)}
                 physicians={GALLERY_PHYSICIANS}
                 elapsedMs={e}
-                onReplay={ctx.restart}
                 showHeader={false}
               />
             )}

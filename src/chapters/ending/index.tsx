@@ -31,7 +31,6 @@ export const endingChapters: Chapter[] = [
         heldKeys={INDIVIDUAL_MODELS.map((m) => m.key)}
         physicians={GALLERY_PHYSICIANS}
         elapsedMs={ctx.elapsedMs}
-        onReplay={ctx.restart}
       />
     ),
   },

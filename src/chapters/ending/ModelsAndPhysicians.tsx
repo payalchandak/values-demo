@@ -12,12 +12,6 @@ export const CLOSING_QUESTION = "Does your model have the same values as your do
 export const MODELS_CAPTION = "Models";
 export const PHYSICIANS_CAPTION = "Doctors";
 
-/**
- * TODO: the final paper URL must be supplied by the author. This is the
- * project repository for now; do not replace it with a guessed URL.
- */
-export const PAPER_URL = "https://github.com/payalchandak/value-prism";
-
 /* -------------------------------------------------------------------------- */
 /*  Layout                                                                    */
 /* -------------------------------------------------------------------------- */
@@ -152,19 +146,13 @@ export function layoutGallery(W: number, H: number, models: readonly Profile[], 
 /*  Component                                                                 */
 /* -------------------------------------------------------------------------- */
 
-const buttonBase =
-  "inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition active:scale-[0.98]";
-
 export default function ModelsAndPhysicians({
   models,
   heldKeys,
   physicians,
   elapsedMs,
-  onReplay,
   showHeader = true,
 }: {
-  /** Restart the whole demo (the player's `ctx.restart`). */
-  onReplay: () => void;
   /** False when the stage supplies the headline. */
   showHeader?: boolean;
   /** Left column, in display order. */
@@ -341,41 +329,17 @@ export default function ModelsAndPhysicians({
 
         {/* Closing question */}
         <div
-          className="absolute inset-0 flex flex-col items-center justify-center gap-9 px-4 text-center"
+          className="absolute inset-0 flex items-center justify-center px-6 text-center"
           style={{
             opacity: q,
             transform: `translateY(${(1 - q) * 10}px)`,
             visibility: q > 0 ? "visible" : "hidden",
-            pointerEvents: q > 0.9 ? "auto" : "none",
+            pointerEvents: "none",
           }}
         >
-          <p className="max-w-3xl text-balance text-3xl font-semibold leading-tight tracking-tight text-[#1B2433] sm:text-4xl md:text-5xl">
+          <p className="max-w-6xl text-balance text-5xl font-semibold leading-[1.05] tracking-tight text-[#1B2433] sm:text-6xl md:text-7xl lg:text-8xl">
             {CLOSING_QUESTION}
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <a
-              data-playback-ui
-              href={PAPER_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              tabIndex={q > 0.9 ? 0 : -1}
-              className={`${buttonBase} bg-[#1B2433] text-white hover:bg-[#2b374d]`}
-            >
-              Read the paper
-              <span aria-hidden="true">↗</span>
-            </a>
-            <button
-              data-playback-ui
-              type="button"
-              tabIndex={q > 0.9 ? 0 : -1}
-              onMouseDown={(ev) => ev.preventDefault()} // keep focus off the button so Space stays global
-              onClick={onReplay}
-              className={`${buttonBase} border border-line bg-white text-[#1B2433] hover:bg-gray-50`}
-            >
-              <span aria-hidden="true">↺</span>
-              Replay
-            </button>
-          </div>
         </div>
       </div>
     </div>
