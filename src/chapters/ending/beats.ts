@@ -108,10 +108,12 @@ export const GALLERY_TIMING = {
 const GALLERY_AT = {
   models: 500,
   physicians: 1700,
+  /** Last donut is in just before this. The complete gallery only holds briefly. */
   hold: 3100,
-  question: 9000,
-  end: 13500,
-} as const;
+  /** Closing question, about two seconds after the gallery is complete. */
+  question: 5000,
+  end: 9500,
+} as const
 
 export const closingBeats = [
   { name: "fly", startMs: 0 },

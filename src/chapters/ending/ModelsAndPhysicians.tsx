@@ -30,10 +30,10 @@ const MAX_GAP = 28;
 const ROW_GAP = 14;
 /** Name under a model ring. Doctors have nothing under the ring. */
 const MODEL_BELOW = 22;
-/** Room for a title at the same size as the model names (`ModelName` large). */
-const TITLE_BAND = "5.2rem";
+/** Room for the column titles. They are labels, smaller than the closing question. */
+const TITLE_BAND = "3rem";
 const TITLE_CLASS =
-  "block text-balance text-center font-semibold leading-[1.08] tracking-tight text-[#1B2433] text-[clamp(1.75rem,11cqi,4.5rem)]";
+  "block text-balance text-center font-semibold leading-[1.08] tracking-tight text-[#1B2433] text-[clamp(1.125rem,3.6cqi,1.875rem)]";
 /** Inset of each column from the frame edge. */
 const PAD_X = 4;
 /** Width reserved for the rule and the air on either side of it. */
