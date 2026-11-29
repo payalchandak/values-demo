@@ -20,7 +20,7 @@ import OpeningResponse from "./OpeningResponse";
 import TuckedCase from "./TuckedCase";
 import Vignette, { VignetteText } from "./Vignette";
 import { PhysicianVotes } from "./DoctorSplit";
-import { CARD_CLASS, CARD_SURFACE } from "./cardClass";
+import { CARD_CLASS, CARD_SURFACE, CASE_TEXT_EM } from "./cardClass";
 import { CHARCOAL, CHARCOAL_FAINT } from "./charcoal";
 import { ROW_VARS } from "./rowMetrics";
 import { valueSteps } from "./valueSteps";
@@ -521,7 +521,7 @@ function HeadlineReplace({
 function CaseBody({ text, caret, question }: { text: string; caret?: boolean; question?: ReactNode }) {
   return (
     <>
-      <p className="leading-[1.5]" style={{ textWrap: caret ? "wrap" : "pretty" }}>
+      <p className="leading-[1.5]" style={{ textWrap: caret ? "wrap" : "pretty", fontSize: `${CASE_TEXT_EM}em` }}>
         {caret ? <span aria-hidden>{text}</span> : text}
         {caret && (
           <span
@@ -1073,7 +1073,7 @@ function CaseOverlay({ t, full, target }: { t: number; full: Rect | null; target
         color: NEUTRAL.ink,
       }}
     >
-      <p className="w-full min-w-0 leading-[1.5]" style={{ textWrap: "pretty" }}>
+      <p className="w-full min-w-0 leading-[1.5]" style={{ textWrap: "pretty", fontSize: `${CASE_TEXT_EM}em` }}>
         {text.slice(0, solid)}
         {fading}
         {settling && (
@@ -1550,7 +1550,7 @@ export default function OpeningScene({
         className="pointer-events-none invisible absolute left-0 top-0 box-border flex items-center border border-transparent"
         style={{ padding: `${CASE_PAD_EM}em` }}
       >
-        <p className="w-full min-w-0 leading-[1.5]" style={{ textWrap: "pretty" }}>
+        <p className="w-full min-w-0 leading-[1.5]" style={{ textWrap: "pretty", fontSize: `${CASE_TEXT_EM}em` }}>
           {openingCase.vignette}
         </p>
       </div>

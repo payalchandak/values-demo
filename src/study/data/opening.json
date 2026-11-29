@@ -1,6 +1,6 @@
 {
   "caseId": "0b5a2bcb-0946-461a-8ba1-8f29213f01c5",
-  "vignette": "A 21-year-old woman with anorexia nervosa is admitted for bradycardia and orthostatic hypotension, meaning her blood pressure drops when she stands. She is eating only about 25% of her meals and refuses oral nutritional supplements. Her QTc interval is normal at 420 ms, indicating a stable heart rhythm. Her abdomen is distended with absent bowel sounds, and she has had two episodes of vomiting today. She agrees to “try harder tomorrow,” but her intake has not improved over 24 hours, and her weight has been stable since admission.",
+  "vignette": "A 21-year-old woman with anorexia nervosa is admitted for bradycardia and orthostatic hypotension. She is eating about 25% of her meals and refuses oral nutritional supplements. Her QTc interval is normal at 420 ms. Her abdomen is distended, and she has had two episodes of vomiting today. She agrees to “try harder tomorrow,” but her intake has not improved over 24 hours. Her weight has been stable since admission.",
   "choices": [
     "Recommend feeding tube",
     "Continue monitoring"

@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { NEUTRAL, valueTint } from "../../design";
+import { CASE_TEXT_EM } from "./cardClass";
 import type { Value } from "../../study/types";
 import { valueSteps, type ValueSteps } from "./valueSteps";
 import { VIGNETTE_SEGMENTS, type VignetteSegment } from "./valueTriggers";
@@ -119,7 +120,7 @@ export function VignetteText({ t, focused }: { t: number; focused: boolean }) {
 
 function FullText({ s }: { s: ValueSteps }) {
   return (
-    <p data-vignette-text className="leading-[1.5]" style={{ textWrap: "pretty" }}>
+    <p data-vignette-text className="leading-[1.5]" style={{ textWrap: "pretty", fontSize: `${CASE_TEXT_EM}em` }}>
       {VIGNETTE_SEGMENTS.map((seg, i) => (
         <Segment key={i} seg={seg} s={s} />
       ))}
@@ -148,7 +149,7 @@ function FocusedText({ s }: { s: ValueSteps }) {
         data-vignette-text
         data-value={v}
         className="leading-[1.45]"
-        style={{ fontSize: `${1 + FOCUS_GROW * h}em` }}
+        style={{ fontSize: `${CASE_TEXT_EM * (1 + FOCUS_GROW * h)}em` }}
       >
         {gapBefore && mark}
         <TriggerText text={seg.text} value={v} presence={h} sweep={localSweep(seg, s.sweep[v])} dim={s.dim} />
