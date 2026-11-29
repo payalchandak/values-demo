@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import Donut, { DonutHole, SegmentPaths, centerMarkSize, donutScene, percentText, useBox, useFontEpoch } from "../../components/Donut";
+import Donut, { DonutHole, SegmentPaths, centerMarkSize, donutScene, measureText, percentText, useBox, useFontEpoch } from "../../components/Donut";
 import { NEUTRAL, VALUES, VALUE_ORDER, headlineSize } from "../../design";
 import type { Profile } from "../../study/types";
 import { GALLERY_STARTS, GALLERY_TIMING, easeInOut, itemIn, ramp } from "./beats";
@@ -46,6 +46,13 @@ export interface Placed {
 
 export interface GalleryLayout {
   D: number;
+  /** Space between neighboring rings, the same on both sides of the rule. */
+  gap: number;
+  /** Left edge and width of each side's grid, for its heading. */
+  modelsBox: { x: number; w: number };
+  physiciansBox: { x: number; w: number };
+  /** Font size of the model names, one size that fits the longest. */
+  nameSize: number;
   dividerX: number;
   dividerTop: number;
   dividerH: number;
@@ -75,8 +82,6 @@ interface Wrap {
 export function layoutGallery(W: number, H: number, models: readonly Profile[], physicians: readonly Profile[]): GalleryLayout {
   const gutter = Math.min(DIVIDER_GUTTER, Math.max(20, W * 0.04));
   const colW = Math.max(1, (W - 2 * PAD_X - gutter) / 2);
-  const leftX = PAD_X;
-  const rightX = PAD_X + colW + gutter;
   const belowM = MODEL_BELOW;
   const belowP = 0;
 
@@ -111,51 +116,69 @@ export function layoutGallery(W: number, H: number, models: readonly Profile[], 
     return a.mRows + a.pRows <= b.mRows + b.pRows ? a : b;
   });
   const D = Math.max(Math.min(best.D, MAX_D), MIN_D);
+  const { mCols, pCols, mRows, pRows } = best;
 
-  // A row always spans its column. Leftover width becomes the gap, so three
-  // rings spread across the same width as four instead of sitting in a clump.
-  const gapFor = (cols: number) => (cols > 1 ? Math.max((colW - cols * D) / (cols - 1), MIN_GAP) : 0);
   const mPitch = D + MODEL_BELOW + ROW_GAP;
   const pPitch = D + ROW_GAP;
   // Matching row counts share a pitch so rings line up across the rule.
-  const pitch = best.mRows === best.pRows ? Math.max(mPitch, pPitch) : 0;
-  let mUsed = pitch || mPitch;
-  let pUsed = pitch || pPitch;
+  const pitch = mRows === pRows ? Math.max(mPitch, pPitch) : 0;
   const stack = (lines: number, rowPitch: number) => lines * rowPitch - ROW_GAP;
-  let contentH = Math.max(stack(best.mRows, mUsed), stack(best.pRows, pUsed));
-  // Share leftover height into the row gaps, up to a point, so the grid fills
-  // the frame instead of floating as a tight block.
-  const gaps = Math.max(best.mRows, best.pRows) - 1;
-  if (gaps > 0 && contentH < H) {
-    const grow = Math.min((H - contentH) / gaps, D * 0.42);
-    mUsed += grow;
-    pUsed += grow;
-    contentH += gaps * grow;
-  }
-  const top = Math.max(0, (H - contentH) / 2);
-  const rowY = top;
+  const restH = Math.max(stack(mRows, pitch || mPitch), stack(pRows, pitch || pPitch));
+  // Leftover height may open the rows, up to a point, so the grid fills the frame.
+  const rowGaps = Math.max(mRows, pRows) - 1;
+  const grow = rowGaps > 0 && restH < H ? Math.min((H - restH) / rowGaps, D * 0.42) : 0;
+  // Ring to ring down a column. A model's name sits inside this space.
+  const vGap = (pitch || Math.min(mPitch, pPitch)) + grow - D;
 
-  const place = (items: readonly Profile[], cols: number, originX: number, rowPitch: number): Placed[] => {
-    const gap = gapFor(cols);
-    return chunk(items, cols).flatMap((line, li) => {
-      const lineW = line.length * D + (line.length - 1) * gap;
-      const start = originX + (colW - lineW) / 2;
+  // One gap between rings on both sides, as wide as the rows are apart when it fits.
+  // Half a gap rims the outer edges, so an edge name stays on screen. The rest
+  // of the width opens around the rule.
+  const slots = mCols - 1 + (pCols - 1);
+  const ringsW = (mCols + pCols) * D;
+  const gap = Math.max(MIN_GAP, Math.min(vGap, (W - ringsW - gutter) / (slots + 3)));
+  const edge = Math.max(PAD_X, gap / 2);
+  const gridW = (cols: number) => cols * D + (cols - 1) * gap;
+  const mW = gridW(mCols);
+  const pW = gridW(pCols);
+  const middle = Math.max(gutter, W - 2 * edge - mW - pW);
+  const leftX = edge;
+  const rightX = W - edge - pW;
+
+  // Rows close up to the side gap when the width cannot match their height.
+  const shrink = Math.max(0, vGap - Math.max(gap, ROW_GAP + MODEL_BELOW));
+  const mUsed = (pitch || mPitch) + grow - shrink;
+  const pUsed = (pitch || pPitch) + grow - (pitch ? shrink : Math.max(0, vGap - Math.max(gap, ROW_GAP)));
+  const contentH = Math.max(stack(mRows, mUsed), stack(pRows, pUsed));
+  const top = Math.max(0, (H - contentH) / 2);
+
+  const nameW = D + gap - 8;
+  const nameBase = Math.max(13, Math.round(D * 0.105));
+  const widest = Math.max(1, ...models.map((m) => measureText(paperName(m), nameBase, 600)));
+  const nameSize = Math.max(10, Math.min(nameBase, Math.floor((nameBase * nameW) / widest)));
+
+  const place = (items: readonly Profile[], cols: number, originX: number, rowPitch: number): Placed[] =>
+    chunk(items, cols).flatMap((line, li) => {
+      const lineW = gridW(line.length);
+      const start = originX + (gridW(cols) - lineW) / 2;
       return line.map((profile, k) => ({
         profile,
         x: start + k * (D + gap),
-        y: rowY + li * rowPitch,
+        y: top + li * rowPitch,
         colW: D + gap - 4,
       }));
     });
-  };
 
   return {
     D,
-    dividerX: leftX + colW + gutter / 2,
+    gap,
+    modelsBox: { x: leftX, w: mW },
+    physiciansBox: { x: rightX, w: pW },
+    nameSize,
+    dividerX: leftX + mW + middle / 2,
     dividerTop: 0,
     dividerH: top + contentH,
-    models: place(models, best.mCols, leftX, mUsed),
-    physicians: place(physicians, best.pCols, rightX, pUsed),
+    models: place(models, mCols, leftX, mUsed),
+    physicians: place(physicians, pCols, rightX, pUsed),
   };
 }
 
@@ -269,9 +292,9 @@ export default function ModelsAndPhysicians({
         {isModel && (
           <span
             className="mt-1.5 whitespace-nowrap font-semibold leading-none text-[#1B2433]"
-            style={{ opacity, fontSize: Math.max(13, Math.round(layout!.D * 0.105)) }}
+            style={{ opacity, fontSize: layout!.nameSize }}
           >
-            {profile.displayName}
+            {paperName(profile)}
           </span>
         )}
       </div>
@@ -286,17 +309,27 @@ export default function ModelsAndPhysicians({
       {showHeader && <EndingHeader label="Models and physicians" />}
 
       <div
-        className="relative grid shrink-0 grid-cols-2 items-center"
-        style={{ minHeight: TITLE_BAND, opacity: rowsOpacity }}
+        className="relative shrink-0"
+        style={{ height: TITLE_BAND, opacity: rowsOpacity }}
         aria-hidden={q > 0.5}
       >
-        <h2 className="@container" style={{ opacity: headings }}>
-          <span className={TITLE_CLASS} style={{ fontSize: TITLE_SIZE }}>{MODELS_CAPTION}</span>
-        </h2>
-        <h2 className="@container" style={{ opacity: headings }}>
-          <span className={TITLE_CLASS} style={{ fontSize: TITLE_SIZE }}>{PHYSICIANS_CAPTION}</span>
-        </h2>
-        <div aria-hidden className="absolute inset-y-0 left-1/2 w-px" style={{ background: NEUTRAL.axis, opacity: headings }} />
+        {[
+          { caption: MODELS_CAPTION, box: layout?.modelsBox, fallback: "0%" },
+          { caption: PHYSICIANS_CAPTION, box: layout?.physiciansBox, fallback: "50%" },
+        ].map(({ caption, box, fallback }) => (
+          <h2
+            key={caption}
+            className="@container absolute inset-y-0 flex items-center justify-center"
+            style={{ left: box?.x ?? fallback, width: box?.w ?? "50%", opacity: headings }}
+          >
+            <span className={`${TITLE_CLASS} whitespace-nowrap`} style={{ fontSize: TITLE_SIZE }}>{caption}</span>
+          </h2>
+        ))}
+        <div
+          aria-hidden
+          className="absolute inset-y-0 w-px"
+          style={{ left: layout?.dividerX ?? "50%", background: NEUTRAL.axis, opacity: headings }}
+        />
       </div>
 
       <div ref={body} className="relative min-h-0 flex-1">
