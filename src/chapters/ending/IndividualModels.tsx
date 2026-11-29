@@ -2,11 +2,13 @@ import { useRef } from "react";
 import Donut, { useBox, useFontEpoch } from "../../components/Donut";
 import type { Profile } from "../../study/types";
 import { individualState, ramp } from "./beats";
-import { EndingHeader, ModelMark, ModelName, nameFontSize } from "./shared";
+import { EndingHeader, ModelMark, ModelName, NAME_LEADING, nameFontSize } from "./shared";
 import { paperName } from "./profiles";
 
 /** One line under the ring, so the model name is there the moment the donut is. */
 const NAME_BAND_MIN = 56;
+/** Share of a column left empty beside its ring once the row holds more than one model. */
+const COLUMN_GUTTER = 0.08;
 
 /**
  * The ring takes the largest square that fits above a name line. That line is
@@ -24,6 +26,19 @@ export function heroSplit(width: number, height: number): { donutH: number; name
 
 /** Cell `i` of `count` equal columns across a frame of this width (count may be fractional while a column slides in). */
 export const heldCell = (width: number, count: number, i: number) => ({ left: (i * width) / count, width: width / count });
+
+/**
+ * One held column: ring, name band, caption size, and how far the block sits
+ * from the top. `spread` is 0 with a single model (the morph's frame, ring at
+ * the top) and 1 once there are several: rings get a gutter and, with their
+ * names, are centered in the column. The gallery flight starts from this.
+ */
+export function heldColumn(cellWidth: number, height: number, spread: number, names: readonly string[]) {
+  const { donutH, nameH } = heroSplit(cellWidth * (1 - COLUMN_GUTTER * spread), height);
+  const nameSize = Math.min(...names.map((n) => nameFontSize(n, cellWidth, nameH)));
+  const top = spread * Math.max(0, (height - donutH - nameSize * NAME_LEADING) / 2);
+  return { donutH, nameH, nameSize, top };
+}
 
 /**
  * The first model fills the frame. When the next model arrives the row makes room:
@@ -50,6 +65,7 @@ export default function IndividualModels({
   const arriving = state.to > state.from;
   // Column count grows smoothly from n to n + 1 while a model arrives.
   const count = state.from + 1 + (arriving ? state.t : 0);
+  const spread = Math.min(Math.max(count - 1, 0), 1);
 
   return (
     <div className="flex h-full w-full flex-col">
@@ -63,15 +79,14 @@ export default function IndividualModels({
             const prev = models[Math.max(i - 1, 0)];
             const opacity = isNew ? ramp(state.t, 0, 0.25) : 1;
             const from = isNew ? prev.priorities : model.priorities;
-            const { donutH, nameH } = heroSplit(cell.width, H);
-            const shown = models.slice(0, state.to + 1);
-            const nameSize = Math.min(...shown.map((m) => nameFontSize(paperName(m), cell.width, nameH)));
+            const names = models.slice(0, state.to + 1).map(paperName);
+            const { donutH, nameH, nameSize, top } = heldColumn(cell.width, H, spread, names);
             return (
               <div
                 key={model.key}
                 data-held-model={model.key}
-                className="absolute top-0 flex flex-col"
-                style={{ left: cell.left, width: cell.width, height: H, opacity }}
+                className="absolute flex flex-col"
+                style={{ left: cell.left, top, width: cell.width, height: H - top, opacity }}
               >
                 <Donut
                   from={from}
@@ -82,7 +97,7 @@ export default function IndividualModels({
                   height={donutH}
                   center={(mark) => <ModelMark profile={model} size={mark} slot={model.key === sharedIconFor} />}
                 />
-                <div className="grid shrink-0 content-start" style={{ height: nameH }}>
+                <div className="grid shrink-0 content-start" style={{ height: nameH - top }}>
                   <ModelName profile={model} large size={nameSize} />
                 </div>
               </div>

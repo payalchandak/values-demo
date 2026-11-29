@@ -42,8 +42,8 @@ export const modelLogo = (profile: Profile): { src: string; alt: string } => ({
  * occupies the middle of its 716 canvas (about 366 across). A letter fallback
  * is a 46px glyph in a 100 viewBox.
  */
-const HERO_FIT = 0.86;
-/** Gallery holes are the whole subject of a small ring, so the hero fit crowds them. */
+const HERO_FIT = 0.62;
+/** Gallery rings are small, so the mark sits back from the hole. */
 const COMPACT_FIT = 0.64;
 const LETTER_GLYPH = 0.46;
 

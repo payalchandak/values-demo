@@ -3,10 +3,10 @@ import Donut, { DonutHole, SegmentPaths, centerMarkSize, donutScene, percentText
 import { NEUTRAL, VALUES, VALUE_ORDER } from "../../design";
 import type { Profile } from "../../study/types";
 import { GALLERY_STARTS, GALLERY_TIMING, easeInOut, itemIn, ramp } from "./beats";
-import { heroSplit } from "./IndividualModels";
+import { heldColumn } from "./IndividualModels";
 import { assertIndividualPhysicians, paperName } from "./profiles";
 import { compactGlyphScale, heroGlyphScale } from "./icons";
-import { EndingHeader, ModelMark, ModelName, nameFontSize } from "./shared";
+import { EndingHeader, ModelMark, ModelName } from "./shared";
 
 export const CLOSING_QUESTION = "Does your model have the same values as your doctor?";
 export const MODELS_CAPTION = "Models";
@@ -208,19 +208,19 @@ export default function ModelsAndPhysicians({
   if (layout && !landed && H > 0) {
     // Each held donut sits in the same column the previous chapter drew it in.
     const cellW = W / held.length;
-    const { donutH: heroH, nameH } = heroSplit(cellW, H);
-    const nameSize = Math.min(...held.map(({ model }) => nameFontSize(paperName(model), cellW, nameH)));
+    const spread = Math.min(Math.max(held.length - 1, 0), 1);
+    const { donutH: heroH, nameH, nameSize, top } = heldColumn(cellW, H, spread, held.map(({ model }) => paperName(model)));
     flier = held.map(({ model, index }, k) => {
       const scene = donutScene({ from: model.priorities, to: model.priorities, t: 0, mode: "hero", width: cellW, height: heroH });
       const slot = layout.models[index];
       const left = k * cellW;
       const scale = lerp(1, layout.D / 2 / scene.R, fly);
       const dx = lerp(0, slot.x + layout.D / 2 - (left + scene.cx), fly);
-      const dy = lerp(0, slot.y + layout.D / 2 - scene.cy, fly);
+      const dy = lerp(0, slot.y + layout.D / 2 - (top + scene.cy), fly);
       // One svg per donut, so the ring is drawn at exactly the coordinates the hero uses.
       return (
-        <div key={model.key} className="absolute top-0" style={{ left, width: cellW, height: H }}>
-          <svg aria-hidden="true" className="absolute left-0 top-0 block overflow-visible" width={cellW} height={H} viewBox={`0 0 ${cellW} ${H}`}>
+        <div key={model.key} className="absolute" style={{ left, top, width: cellW, height: H - top }}>
+          <svg aria-hidden="true" className="absolute left-0 top-0 block overflow-visible" width={cellW} height={H - top} viewBox={`0 0 ${cellW} ${H - top}`}>
             <g transform={`translate(${scene.cx + dx} ${scene.cy + dy}) scale(${scale}) translate(${-scene.cx} ${-scene.cy})`}>
               <SegmentPaths scene={scene} />
             </g>
@@ -232,7 +232,7 @@ export default function ModelsAndPhysicians({
               glyphScale={lerp(heroGlyphScale(model.key), compactGlyphScale(model.key), fly)}
             />
           </DonutHole>
-          <div className="absolute inset-x-0 bottom-0 grid content-start" style={{ height: nameH, opacity: labelFade }}>
+          <div className="absolute inset-x-0 bottom-0 grid content-start" style={{ height: nameH - top, opacity: labelFade }}>
             <ModelName profile={model} large size={nameSize} />
           </div>
         </div>

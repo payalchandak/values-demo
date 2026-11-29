@@ -15,7 +15,7 @@ const NAME_PAD = 16;
  * A caption under the ring. The band under a narrow ring is tall, and the
  * type must not grow to fill it.
  */
-const NAME_MAX = 26;
+const NAME_MAX = 32;
 
 /** Largest font whose wrapped lines fit the box under the ring, capped at a caption. */
 export function nameFontSize(text: string, width: number, height: number): number {
