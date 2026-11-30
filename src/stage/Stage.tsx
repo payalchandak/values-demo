@@ -8,7 +8,6 @@ import { markSpinDeg, modelHandoff } from "../chapters/opening/timeline";
 import VoteScene from "../chapters/vote/VoteScene";
 import IndividualModels from "../chapters/ending/IndividualModels";
 import ModelsAndPhysicians from "../chapters/ending/ModelsAndPhysicians";
-import EndCard from "../chapters/end/EndCard";
 import { AUTOPLAY_MODELS, GALLERY_PHYSICIANS, INDIVIDUAL_MODELS } from "../chapters/ending/profiles";
 import { heroGlyphScale } from "../chapters/ending/icons";
 import { clamp01, easeInOut } from "../chapters/ending/shared";
@@ -198,7 +197,7 @@ export default function Stage({ segment, ctx }: { segment: SegmentId; ctx: Chapt
 
       {!inOpening && (
         <div className="absolute inset-0 flex flex-col" key="scenes">
-          {segment !== "models-and-physicians" && segment !== "end-card" && <Headline state={headlineAt(T)} />}
+          {segment !== "models-and-physicians" && <Headline state={headlineAt(T)} />}
           <div data-scene-zone className="relative min-h-0 flex-1">
             {segment === "cases" && <VoteScene elapsedMs={e} profile={gptProfile} />}
 
@@ -223,8 +222,6 @@ export default function Stage({ segment, ctx }: { segment: SegmentId; ctx: Chapt
                 showHeader={false}
               />
             )}
-
-            {segment === "end-card" && <EndCard elapsedMs={e} />}
           </div>
         </div>
       )}

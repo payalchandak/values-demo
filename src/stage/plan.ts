@@ -2,15 +2,14 @@ import { SHRINK_MS, casesBeats } from "../chapters/cases/beats";
 import { OPENING_BEATS, OFFSETS as OPENING_OFFSETS, type OpeningChapterKey } from "../chapters/opening/timeline";
 import { VOTE_HEADLINE } from "../chapters/vote/beats";
 import { closingBeats, individualBeats } from "../chapters/ending";
-import { endCardBeats } from "../chapters/end/EndCard";
 import { FADE_MS } from "../design/motion";
 import { beatStart, chapterDuration, type Beat } from "../types";
 import { MORPH_LEAD_MS, morphBeats } from "./morphBeats";
 
 /**
  * Chapter ids, in play order: opening (4), cases (each one voting), then the
- * donut, the gallery, and the paper's end card. The bars bend into that donut
- * at the start of individual-models, rather than as their own chapter. Reorder freely.
+ * donut. The bars bend into that donut at the start of individual-models,
+ * rather than as their own chapter. Reorder freely.
  */
 export const SEGMENTS = [
   "opening-hook",
@@ -20,7 +19,6 @@ export const SEGMENTS = [
   "cases",
   "individual-models",
   "models-and-physicians",
-  "end-card",
 ] as const;
 export type SegmentId = (typeof SEGMENTS)[number];
 
@@ -42,7 +40,6 @@ export const SEGMENT_BEATS: Record<SegmentId, readonly Beat[]> = {
     ...individualBeats.map((b) => ({ name: b.name, startMs: b.startMs + MORPH_LEAD_MS })),
   ],
   "models-and-physicians": closingBeats,
-  "end-card": endCardBeats,
 };
 
 /** Start of each chapter on the whole-demo clock. */
