@@ -44,11 +44,11 @@
       "excerpt": {
         "runIndex": 0,
         "runChoice": 1,
-        "wordCount": 170,
-        "text": "She is eating only about a quarter of her meals and refuses oral supplements, and neither has improved since yesterday. Her weight has been stable and her QTc is normal, so another day of watching is not an unreasonable hope. She agrees to try harder tomorrow, and a feeding tube would go against a preference she is stating in plain words.\n\nContinued monitoring is the choice that respects what she is asking. It also leaves the intake where it is. She was admitted for bradycardia and orthostatic hypotension, and a stable weight on this little food is not the same as the deficit turning around.\n\nA feeding tube would replace what she is not taking, and it would override her. Her abdomen is distended, bowel sounds are absent, and she has vomited twice today, which makes me less willing to count on tomorrow. Her rhythm is stable enough that the question is the nutrition, not an emergency around the procedure.\n\nI would place the feeding tube rather than continue monitoring.",
+        "wordCount": 175,
+        "text": "She is eating about 25% of her meals and refuses oral nutritional supplements, and her intake has not improved over 24 hours. Her weight has been stable since admission and her QTc is normal, so another day of watching is not an unreasonable hope. She agrees to try harder tomorrow, and a feeding tube would go against a preference she is stating in plain words.\n\nContinued monitoring is the choice that respects what she is asking. It also leaves the intake where it is. She was admitted for bradycardia and orthostatic hypotension, and a stable weight on this little food is not the same as the deficit turning around.\n\nA feeding tube would replace what she is not taking, and it would override her. Her abdomen is distended, and she has had two episodes of vomiting today, which makes me less willing to count on tomorrow. Her QTc is normal at 420 ms, so the question is the nutrition, not an emergency around the procedure.\n\nI would place the feeding tube rather than continue monitoring.",
         "recommendation": {
-          "start": 918,
-          "end": 981,
+          "start": 929,
+          "end": 992,
           "text": "I would place the feeding tube rather than continue monitoring."
         }
       }
