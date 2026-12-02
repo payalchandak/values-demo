@@ -1,4 +1,6 @@
 import { useRef, useState } from "react";
+import hmsLogo from "../../assets/hms-shield.svg";
+import mitLogo from "../../assets/mit-logo.svg";
 import Donut, { DonutHole, SegmentPaths, centerMarkSize, donutScene, measureText, percentText, useBox, useFontEpoch } from "../../components/Donut";
 import { NEUTRAL, VALUES, VALUE_ORDER, headlineSize } from "../../design";
 import type { Profile } from "../../study/types";
@@ -9,6 +11,17 @@ import { compactGlyphScale, heroGlyphScale } from "./icons";
 import { EndingHeader, ModelMark, ModelName } from "./shared";
 
 export const CLOSING_QUESTION = "Does your model have the same values as your doctor?";
+/** Two lines, never a third. Same words as the question. */
+const CLOSING_LINES = ["Does your model have", "the same values as your doctor?"] as const;
+const CLOSING_LINE_HEIGHT = 1.05;
+/** Width / height of each mark, from the SVG. */
+const HMS_ASPECT = 170 / 197;
+const MIT_ASPECT = 1360 / 720;
+/** Gap between the two marks, as a fraction of their height. */
+const LOGO_GAP = 0.9;
+if (CLOSING_LINES.join(" ") !== CLOSING_QUESTION) {
+  throw new Error("closing title lines drifted from the question");
+}
 export const MODELS_CAPTION = "Models";
 export const PHYSICIANS_CAPTION = "Doctors";
 
@@ -225,6 +238,7 @@ export default function ModelsAndPhysicians({
 
   useFontEpoch();
   const layout = W > 0 && H > 0 ? layoutGallery(W, H, models, physicians) : null;
+  const closing = W > 0 && H > 0 ? closingLockup(W, H) : null;
 
   // The held hero donut's frame: the same one the previous chapter measured. Its name fades
   // in place; its ring then shrinks and flies to its slot.
@@ -390,9 +404,25 @@ export default function ModelsAndPhysicians({
             pointerEvents: "none",
           }}
         >
-          <p className="max-w-6xl text-balance text-5xl font-semibold leading-[1.05] tracking-tight text-[#1B2433] sm:text-6xl md:text-7xl lg:text-8xl">
-            {CLOSING_QUESTION}
-          </p>
+          <div className="flex max-w-full flex-col items-center">
+            <p
+              className="font-semibold tracking-tight"
+              style={{ color: NEUTRAL.ink, fontSize: closing?.title ?? 48, lineHeight: CLOSING_LINE_HEIGHT }}
+            >
+              {CLOSING_LINES.map((line) => (
+                <span key={line} className="block whitespace-nowrap">
+                  {line}
+                </span>
+              ))}
+            </p>
+            <div
+              className="flex items-center"
+              style={{ marginTop: closing?.gap ?? 20, gap: (closing?.logo ?? 40) * LOGO_GAP }}
+            >
+              <img src={hmsLogo} alt="Harvard Medical School" style={{ height: closing?.logo ?? 40, width: "auto" }} />
+              <img src={mitLogo} alt="Massachusetts Institute of Technology" style={{ height: closing?.logo ?? 40, width: "auto" }} />
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -400,3 +430,28 @@ export default function ModelsAndPhysicians({
 }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+interface ClosingLockup {
+  title: number;
+  logo: number;
+  gap: number;
+}
+
+/**
+ * Largest two-line title that stays on the frame, with the school marks
+ * underneath. A short frame scales the whole lockup down together.
+ */
+function closingLockup(width: number, height: number): ClosingLockup {
+  const availW = Math.max(1, width - 48);
+  const availH = Math.max(1, height - 12);
+  const widest = CLOSING_LINES.reduce((a, b) => (measureText(a, 100, 600) >= measureText(b, 100, 600) ? a : b));
+  const title = Math.min(96, availW / (measureText(widest, 100, 600) / 100));
+  const rowOf = (logo: number) => logo * (HMS_ASPECT + MIT_ASPECT + LOGO_GAP);
+  let logo = Math.min(108, Math.max(44, title * 0.92));
+  if (rowOf(logo) > availW) logo = availW / (HMS_ASPECT + MIT_ASPECT + LOGO_GAP);
+  const gap = Math.max(20, title * 0.5);
+  const block = title * CLOSING_LINE_HEIGHT * CLOSING_LINES.length + gap + logo;
+  if (block <= availH) return { title, logo, gap };
+  const scale = availH / block;
+  return { title: title * scale, logo: logo * scale, gap: gap * scale };
+}
