@@ -11,8 +11,8 @@ import { compactGlyphScale, heroGlyphScale } from "./icons";
 import { EndingHeader, ModelMark, ModelName } from "./shared";
 
 export const CLOSING_QUESTION = "Does your model have the same values as your doctor?";
-/** Two lines, never a third. Same words as the question. */
-const CLOSING_LINES = ["Does your model have", "the same values as your doctor?"] as const;
+/** Three lines, the original break. Same words as the question. */
+const CLOSING_LINES = ["Does your model", "have the same values", "as your doctor?"] as const;
 const CLOSING_LINE_HEIGHT = 1.05;
 /** Width / height of each mark, from the SVG. */
 const HMS_ASPECT = 170 / 197;
@@ -405,6 +405,13 @@ export default function ModelsAndPhysicians({
           }}
         >
           <div className="flex max-w-full flex-col items-center">
+            <div
+              className="flex items-center"
+              style={{ marginBottom: closing?.gap ?? 20, gap: (closing?.logo ?? 40) * LOGO_GAP }}
+            >
+              <img src={hmsLogo} alt="Harvard Medical School" style={{ height: closing?.logo ?? 40, width: "auto" }} />
+              <img src={mitLogo} alt="Massachusetts Institute of Technology" style={{ height: closing?.logo ?? 40, width: "auto" }} />
+            </div>
             <p
               className="font-semibold tracking-tight"
               style={{ color: NEUTRAL.ink, fontSize: closing?.title ?? 48, lineHeight: CLOSING_LINE_HEIGHT }}
@@ -415,13 +422,6 @@ export default function ModelsAndPhysicians({
                 </span>
               ))}
             </p>
-            <div
-              className="flex items-center"
-              style={{ marginTop: closing?.gap ?? 20, gap: (closing?.logo ?? 40) * LOGO_GAP }}
-            >
-              <img src={hmsLogo} alt="Harvard Medical School" style={{ height: closing?.logo ?? 40, width: "auto" }} />
-              <img src={mitLogo} alt="Massachusetts Institute of Technology" style={{ height: closing?.logo ?? 40, width: "auto" }} />
-            </div>
           </div>
         </div>
       </div>
@@ -438,8 +438,8 @@ interface ClosingLockup {
 }
 
 /**
- * Largest two-line title that stays on the frame, with the school marks
- * underneath. A short frame scales the whole lockup down together.
+ * Largest three-line title that stays on the frame, with the school marks
+ * above it. A short frame scales the whole lockup down together.
  */
 function closingLockup(width: number, height: number): ClosingLockup {
   const availW = Math.max(1, width - 48);
