@@ -26,7 +26,7 @@ import { CHARCOAL, CHARCOAL_FAINT } from "./charcoal";
 import { ROW_VARS } from "./rowMetrics";
 import { valueSteps } from "./valueSteps";
 import { triggerWords } from "./valueTriggers";
-import { CASE_SHRINK_MS, COLLAPSE_MS, OPENING_BEATS, HEADING_SWAP_MS, OFFSETS, OPTIONS_IN_MS, PILL_ENTER_MS, QUESTION_IN_MS, at, caseCharsAt, caseInkOpacity, modelHandoff, MODEL_HANDOFF_MS, ramp, caseSettle, visibility, voteEnter, votesOut } from "./timeline";
+import { CASE_SHRINK_MS, COLLAPSE_MS, OPENING_BEATS, OFFSETS, OPTIONS_IN_MS, PILL_ENTER_MS, QUESTION_IN_MS, at, autonomyArrive, autonomyHandoff, caseCharsAt, caseInkOpacity, disagreementLeave, modelHandoff, MODEL_HANDOFF_MS, ramp, caseSettle, visibility, voteEnter, votesOut } from "./timeline";
 
 /* -------------------------------------------------------------------------- */
 /*  Copy                                                                       */
@@ -67,10 +67,15 @@ const RESPONSE_TIMING: ModelResponseTiming = {
 };
 
 /**
- * The framework chapter's first beat, straight from the dilemma's last frame:
- * the heading changes and the physician icons leave; the value walk follows.
+ * The framework chapter's first beat, straight from the dilemma's last frame.
+ * The disagreement heading hands off into autonomy and the physician icons
+ * leave with it. The value walk is already underway.
  */
 const FRAMEWORK_AT = at("framework", "framework");
+
+/** The heading lifts away by this much, in em. Autonomy rises by the larger amount, matching a later value swap. */
+const HEADING_LIFT_EM = 0.28;
+const VALUE_RISE_EM = 0.4;
 
 /** How long before the opening's last beat the patient card returns, when the stage asks for the stack handoff. */
 const RECALL_LEAD_MS = 1800;
@@ -347,35 +352,38 @@ function ValueLine({ v }: { v: Value }) {
 }
 
 /**
- * 1 while the framework heading shows, 0 while a value occupies the header.
- * The first value's enter fades the heading out. It stays out while values
- * trade places, then the last value's leave (the "all" beat) fades it back.
+ * 0 while a value occupies the header, 1 while the explanatory sentence shows.
+ * The sentence stays out through the walk. The last value's leave, at the
+ * "all" beat, fades it back in.
  */
 function frameworkHeadingHold(t: number, name: ReturnType<typeof valueSteps>["name"]): number {
-  if (t < at("framework", VALUE_ORDER[1])) return 1 - name[VALUE_ORDER[0]];
   if (t < at("framework", "all")) return 0;
   return 1 - name[VALUE_ORDER[VALUE_ORDER.length - 1]];
 }
 
 /**
- * The framework heading and the value lines share one box above the case.
- * The box is already the taller of the heading and the tallest value line,
+ * The explanatory sentence and the value lines share one box above the case.
+ * The box is already the taller of the sentence and the tallest value line,
  * measured offscreen, so the case does not move when the heading swaps or
  * when values change. The lines themselves stay out of flow: a nowrap line
  * would otherwise widen the column. The chip and its definition stay on one
- * line. Each value reuses the name enter and leave motion: one lifts out as
- * the next rises, and two are never up together.
+ * line. Autonomy crossfades with the disagreement heading. Each later value
+ * reuses the name enter and leave motion: one lifts out as the next rises,
+ * and two are never up together.
  */
-function FrameworkHeading({ t, swap }: { t: number; swap: number }) {
+function FrameworkHeading({ t }: { t: number }) {
   const steps = valueSteps(t);
   const hold = frameworkHeadingHold(t, steps.name);
+  const arrive = autonomyArrive(t);
+  const first = VALUE_ORDER[0];
+  const introLive = t < at("framework", VALUE_ORDER[1]);
+  const shown = t >= FRAMEWORK_AT ? 1 : 0;
   const [linesRef, linesH] = useMaxChildHeight();
-  const p = Math.min(1, Math.max(0, swap));
   return (
     <span
       className="relative grid w-full min-w-0 items-center"
-      style={{ gridArea: "1 / 1", opacity: p, minHeight: linesH > 0 ? linesH : undefined }}
-      aria-hidden={p < 0.5}
+      style={{ gridArea: "1 / 1", opacity: shown, minHeight: linesH > 0 ? linesH : undefined }}
+      aria-hidden={shown < 0.5}
     >
       <span className="block" style={{ gridArea: "1 / 1", opacity: hold }} aria-hidden={hold < 0.5}>
         {HEADLINES[2].text}
@@ -386,8 +394,11 @@ function FrameworkHeading({ t, swap }: { t: number; swap: number }) {
         ))}
       </span>
       {VALUE_ORDER.map((v) => {
-        const opacity = steps.name[v];
-        const shift = steps.nameShift[v];
+        // Autonomy rises while the disagreement heading is still leaving, so the
+        // slot never goes blank and the two lines cross instead of cutting.
+        const arriving = v === first && introLive;
+        const opacity = arriving ? arrive : steps.name[v];
+        const shift = arriving ? (1 - arrive) * VALUE_RISE_EM : steps.nameShift[v];
         return (
           <span
             key={v}
@@ -421,7 +432,6 @@ function HeadlineReplace({
   titleOpacity,
   questionOpacity,
   titleSize,
-  swapClinical = 0,
   t,
 }: {
   /** 0 = the paper title's box, 1 = the question's box. */
@@ -434,13 +444,12 @@ function HeadlineReplace({
   questionOpacity: number;
   /** Override for the opening card. Omit to use the shared headline size. */
   titleSize?: string;
-  /** 0..1 cross-fade from the ch2 heading to the framework heading. */
-  swapClinical?: number;
-  /** Opening clock. The framework heading follows it into each value and back. */
+  /** Opening clock. The disagreement heading follows it into autonomy, and the sentence returns after the values. */
   t: number;
 }) {
   const [titleRef, titleH] = useBoxHeight();
   const [questionRef, questionH] = useBoxHeight();
+  const leave = disagreementLeave(t);
   const p = Math.min(1, Math.max(0, mix));
   const gone = Math.min(1, Math.max(0, exit));
   const settledTitle = p <= 0 && gone <= 0;
@@ -507,10 +516,17 @@ function HeadlineReplace({
           aria-hidden={questionOpacity < 0.5}
         >
           <span className="grid w-full min-w-0 items-center">
-            <span style={{ gridArea: "1 / 1", opacity: 1 - swapClinical }} aria-hidden={swapClinical > 0.5}>
+            <span
+              style={{
+                gridArea: "1 / 1",
+                opacity: 1 - leave,
+                transform: leave > 0 ? `translateY(${-HEADING_LIFT_EM * leave}em)` : undefined,
+              }}
+              aria-hidden={leave > 0.5}
+            >
               {HEADLINES[1].text}
             </span>
-            <FrameworkHeading t={t} swap={swapClinical} />
+            <FrameworkHeading t={t} />
           </span>
         </h1>
       </div>
@@ -1138,14 +1154,14 @@ const SceneBody = memo(function SceneBody({
   const clearP = recallPatient ? ramp(t, recall, recall + FADE_MS) : 0;
   const cleared = recallPatient && t >= recall + FADE_MS;
 
-  // The heading slot holds the question, then the framework heading. A value's name
-  // and definition take that same slot, then the heading returns. The model chapter clears it.
+  // The heading slot holds the disagreement line, then each value, then the
+  // explanatory sentence once the values have been walked. The model chapter clears it.
   const inHook = t < dilemmaStart;
   // The case shrinks into its place with the two choices. "Doctors disagree"
   // waits, then fades in with the first physician icons.
   const disagreeAt = at("dilemma", "heading");
   const questionIn = ease(ramp(t, disagreeAt, disagreeAt + QUESTION_IN_MS));
-  const headingClinical = ease(ramp(t, FRAMEWORK_AT, FRAMEWORK_AT + HEADING_SWAP_MS));
+  const intro = autonomyHandoff(t);
   // The heading leaves and the case tucks to its header together, while the response arrives below the options.
   const handoff = modelHandoff(t - ask);
   const questionExit = handoff.questionCollapse;
@@ -1201,10 +1217,9 @@ const SceneBody = memo(function SceneBody({
   const handoffMoving = (questionExit > 0 && questionExit < 1) || (responseEnter > 0 && responseEnter < 1);
   const tuckMoving = t >= ask && tuck < 1;
   const headingMoving = handoffMoving;
-  // The dilemma heading gives way to the framework heading while the icons
-  // leave. A layout animation on top of either move retargets every frame
-  // and the column shakes.
-  const headingSwap = headingClinical > 0 && headingClinical < 1;
+  // The disagreement heading becomes Autonomy while the icons leave. A layout
+  // animation on top of that move retargets every frame and the column shakes.
+  const headingSwap = intro > 0 && intro < 1;
   const votesLeaving = out.fade > 0 && out.close < 1;
   const sceneStill = !headingMoving && !stripping && !chipsMoving && !votesMoving && !tuckMoving && !headingSwap && !votesLeaving;
 
@@ -1219,7 +1234,6 @@ const SceneBody = memo(function SceneBody({
           t={t}
           mix={1}
           exit={inHook ? 0 : questionExit}
-          swapClinical={headingClinical}
           drift={0}
           titleOpacity={0}
           questionOpacity={questionIn * (1 - handoff.questionFade)}

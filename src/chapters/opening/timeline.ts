@@ -103,8 +103,11 @@ const CHOICES_HOLD_MS = 700;
 const DISAGREE_AT = OPTIONS_AT + OPTIONS_IN_MS + CHOICES_HOLD_MS;
 /** "Doctors disagree" fades in across this span, starting with the first physician icon. */
 export const QUESTION_IN_MS = 480;
-/** How long the dilemma heading takes to become the framework heading. */
-export const HEADING_SWAP_MS = 500;
+/**
+ * The disagreement heading becomes Autonomy, and the physician icons leave,
+ * across this one motion. There is no held sentence in between.
+ */
+export const AUTONOMY_HANDOFF_MS = 500;
 /** Physician icons arrive one at a time, in a fixed interleaved order. */
 const VOTES_AT = DISAGREE_AT;
 export const VOTE_GAP_MS = 100;
@@ -210,7 +213,6 @@ export function modelHandoff(elapsedMs: number): {
  * The slot is already the taller of the two, so the heading, the case and
  * the choices stay where the dilemma left them.
  */
-export const VOTES_FADE_MS = 350;
 export const VOTES_CLOSE_MS = 500;
 /**
  * On a narrow screen the full case card settles into the focused vignette
@@ -235,8 +237,10 @@ const round100 = (ms: number): number => Math.round(ms / 100) * 100;
 
 /*
  * The framework chapter walks the four values one at a time. It starts from the
- * dilemma's last frame with no reset: the heading changes, the physician icons
- * fade out, and the case and options stay where they are. Inside each value's window:
+ * dilemma's last frame with no reset: the disagreement heading hands off into
+ * autonomy, the physician icons fade out with that handoff, and the case and
+ * options stay where they are. The explanatory sentence is not held on the way
+ * in. It returns after the four values. Inside each value's window:
  *   <v>           its name and definition replace the heading; the vignette is plain
  *   <v>Highlight  the tint starts across its trigger sentence; the rest dims
  *   <v>Chip1      its label lands under Choice 1
@@ -247,8 +251,6 @@ const round100 = (ms: number): number => Math.round(ms / 100) * 100;
  * added. Labels already added stay under the choices.
  */
 const NAME_MS = 1500; // name and definition in the heading, vignette still plain
-/** The framework heading holds once the physician icons have left, so it can be read. */
-const FRAMEWORK_HEADING_READ_MS = 1000;
 const HIGHLIGHT_BASE_MS = 900; // still hold of the fully tinted sentence, before the first label
 /** A highlighter stroke: the hand passes one word, then the next. Faster than reading it. */
 const HIGHLIGHT_PER_WORD_MS = 80;
@@ -271,10 +273,9 @@ export function highlightSweepMs(v: Value): number {
 }
 
 const framework = (() => {
-  // The heading swaps while the physician icons leave. The settled heading then holds before the values.
+  // Autonomy begins with the chapter. The handoff into its name is the entrance, not a held sentence.
   const beats: Beat[] = [{ name: "framework", startMs: 0 }];
-  const settledAt = Math.max(HEADING_SWAP_MS, VOTES_FADE_MS + VOTES_CLOSE_MS);
-  let cursor = settledAt + FRAMEWORK_HEADING_READ_MS;
+  let cursor = 0;
   for (const v of VALUE_ORDER) {
     const highlight = cursor + NAME_MS;
     // A value with no span has no highlight beat and no still hold: its labels follow its name.
@@ -364,16 +365,43 @@ export function firstDotEnter(elapsedMs: number): number {
   return easeInOut(ramp(elapsedMs, start, start + FIRST_DOT_MS));
 }
 
+const easeOut = (x: number) => 1 - (1 - x) ** 3;
+
+/**
+ * 0 on the dilemma's last frame, 1 once the handoff into Autonomy has settled.
+ * Ease-in-out, so the physician icons leave gently across the whole gesture.
+ */
+export function autonomyHandoff(t: number): number {
+  const start = at("framework", "framework");
+  return easeInOut(ramp(t, start, start + AUTONOMY_HANDOFF_MS));
+}
+
+/**
+ * The disagreement heading leaving, 0..1. It is still readable as Autonomy
+ * starts to arrive, and gone before Autonomy has settled.
+ */
+export function disagreementLeave(t: number): number {
+  const start = at("framework", "framework");
+  return easeOut(ramp(t, start, start + AUTONOMY_HANDOFF_MS * 0.84));
+}
+
+/** Autonomy arriving, 0..1. It starts while the heading is still leaving, so the slot never goes blank. */
+export function autonomyArrive(t: number): number {
+  const start = at("framework", "framework");
+  return easeOut(ramp(t, start + AUTONOMY_HANDOFF_MS * 0.16, start + AUTONOMY_HANDOFF_MS));
+}
+
 /**
  * Physician icons leaving, from the framework chapter's start. `fade` is their
- * opacity loss. `close` eases the slot they held to the value-label height.
- * Both 0..1. The column does not shrink.
+ * opacity loss, on the same span as the heading handoff. `close` releases the
+ * slot once they are gone. Both 0..1. The column does not shrink.
  */
 export function votesOut(t: number): { fade: number; close: number } {
   const start = at("framework", "framework");
+  const gone = start + AUTONOMY_HANDOFF_MS;
   return {
-    fade: easeInOut(ramp(t, start, start + VOTES_FADE_MS)),
-    close: easeInOut(ramp(t, start + VOTES_FADE_MS, start + VOTES_FADE_MS + VOTES_CLOSE_MS)),
+    fade: autonomyHandoff(t),
+    close: easeInOut(ramp(t, gone, gone + VOTES_CLOSE_MS)),
   };
 }
 
