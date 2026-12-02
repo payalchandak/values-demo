@@ -35,7 +35,7 @@ import { CASE_SHRINK_MS, COLLAPSE_MS, OPENING_BEATS, HEADING_SWAP_MS, OFFSETS, O
 /** Storyboard copy, verbatim. */
 const HEADLINES = [
   { text: "Do Language Models Share Your Doctor's Priorities?", size: "2.6em" }, // ch1
-  { text: "Doctors disagree on this decision", size: "1.6em" }, // ch2, same size as the heading that replaces it
+  { text: "Doctors disagree on this value-laden decision", size: "1.6em" }, // ch2, same size as the heading that replaces it
   { text: "Doctors disagree because they prioritize different values.", size: "1.6em" }, // ch3, replaces the ch2 heading in the same slot
 ] as const;
 

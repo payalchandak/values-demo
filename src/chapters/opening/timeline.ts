@@ -219,7 +219,7 @@ export const VOTES_CLOSE_MS = 500;
 export const CASE_SETTLE_MS = 600;
 
 const model = [
-  { name: "ask", startMs: 0 }, // "Doctors disagree on this decision" starts leaving; the response eases in with it
+  { name: "ask", startMs: 0 }, // "Doctors disagree on this value-laden decision" starts leaving; the response eases in with it
   { name: "think", startMs: THINK_AT }, // mark spins; the panel is arriving with it
   { name: "reveal", startMs: REVEAL_AT }, // answer starts typing
   { name: "revealed", startMs: REVEALED_AT }, // last character is on screen
