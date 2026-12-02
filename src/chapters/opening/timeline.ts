@@ -250,7 +250,8 @@ const NAME_MS = 1500; // name and definition in the heading, vignette still plai
 /** The framework heading holds once the physician icons have left, so it can be read. */
 const FRAMEWORK_HEADING_READ_MS = 1000;
 const HIGHLIGHT_BASE_MS = 900; // still hold of the fully tinted sentence, before the first label
-const HIGHLIGHT_PER_WORD_MS = 180; // the tint crosses one word in this long
+/** A highlighter stroke: the hand passes one word, then the next. Faster than reading it. */
+const HIGHLIGHT_PER_WORD_MS = 80;
 const CHIP_GAP_MS = 700; // Choice 1 label, then Choice 2 label
 
 /**

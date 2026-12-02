@@ -20,8 +20,8 @@ import { PILL_ENTER_MS, VALUE_ENTER_MS, at, highlightSweepMs, ramp } from "./tim
  *
  * A value's name ends where the next value begins (the last one, at the "all"
  * beat). Tints accumulate: a sentence keeps its highlight when the next sweep
- * starts, through the end of the chapter. The sweep runs for the sentence's
- * reading time and then holds at 1. The labels stay.
+ * starts, through the end of the chapter. The sweep runs for as long as a
+ * highlighter takes to cross the sentence, then holds at 1. The labels stay.
  */
 export interface ValueSteps {
   name: Record<Value, number>;
